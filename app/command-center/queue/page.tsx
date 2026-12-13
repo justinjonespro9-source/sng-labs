@@ -5,6 +5,7 @@ import { FormNotice } from "@/components/command-center/form-notice";
 import { PageHeader } from "@/components/command-center/page-header";
 import { deleteContentDraft, scheduleDraft, unscheduleDraft, updateDraftStatus } from "@/lib/command-center/actions";
 import { contentStatuses } from "@/lib/command-center/content-workflow";
+import { brandSortForSocialDesk, operationalBrandWhere } from "@/lib/command-center/operational-brands";
 import { isSchedulableDestination } from "@/lib/growth/manual-publication";
 import { formatCentralDateTime } from "@/lib/growth/time";
 import { prisma } from "@/lib/prisma";
@@ -15,14 +16,24 @@ const actionClass = "rounded-lg border border-white/10 px-3 py-2 text-xs text-wh
 export default async function QueuePage({ searchParams }: { searchParams: Promise<{ status?: string; brand?: string; platform?: string; saved?: string; error?: string }> }) {
   const filters = await searchParams;
   const drafts = await prisma.contentDraft.findMany({
-    where: { status: contentStatuses.includes(filters.status as never) ? filters.status as never : undefined, brandAngle: filters.brand ? { brandId: filters.brand } : undefined },
+    where: {
+      status: contentStatuses.includes(filters.status as never) ? filters.status as never : undefined,
+      brandAngle: {
+        brand: operationalBrandWhere,
+        ...(filters.brand ? { brandId: filters.brand } : {}),
+      },
+    },
     include: { brandAngle: { include: { brand: { include: { socialAccounts: { where: { lifecycleStatus: { in: ["KNOWN", "ACTIVE"] } } } } }, opportunity: { include: { markets: true, teams: true, campaigns: { include: { campaign: true } } } } } }, socialAccount: true, approvals: { include: { reviewer: true }, orderBy: { createdAt: "desc" } }, publication: true },
     orderBy: { updatedAt: "desc" },
   });
-  const brands = await prisma.brand.findMany({ where: { active: true }, orderBy: { name: "asc" } });
+  const brands = [...(await prisma.brand.findMany({ where: { active: true, ...operationalBrandWhere } }))].sort(brandSortForSocialDesk);
   const platform = socialPlatforms.includes(filters.platform as never) ? filters.platform as (typeof socialPlatforms)[number] : undefined;
   const history = await prisma.publication.findMany({
-    where: { status: "PUBLISHED", socialAccount: platform ? { platform } : undefined, draft: filters.brand ? { brandAngle: { brandId: filters.brand } } : undefined },
+    where: {
+      status: "PUBLISHED",
+      socialAccount: platform ? { platform } : undefined,
+      draft: { brandAngle: { brand: operationalBrandWhere, ...(filters.brand ? { brandId: filters.brand } : {}) } },
+    },
     include: { socialAccount: true, draft: { include: { brandAngle: { include: { brand: true } } } } },
     orderBy: { publishedAt: "desc" },
     take: 50,

@@ -20,12 +20,22 @@ const savedMessages: Record<string, string> = {
   handoff: "Manual handoff prepared. Post externally, then record the actual URL and time.",
   published: "Publication recorded as PUBLISHED with audit evidence.",
   "already-recorded": "This publication was already recorded with the same URL. Nothing changed.",
+  seeded: "Proposal rows loaded for owner review. Brand Brain fields were not changed.",
 };
 
 export function FormNotice({ saved, error }: { saved?: string | string[]; error?: string | string[] }) {
   const errorText = Array.isArray(error) ? error[0] : error;
   const savedKey = Array.isArray(saved) ? saved[0] : saved;
   if (errorText) return <div role="alert" className="mt-5 rounded-xl border border-[#ec7f72]/30 bg-[#ec7f72]/8 px-4 py-3 text-sm text-[#f0a49a]">{errorText}</div>;
-  if (savedKey) return <div role="status" className="mt-5 rounded-xl border border-[#87d2ac]/25 bg-[#87d2ac]/8 px-4 py-3 text-sm text-[#a9dcc1]">{savedMessages[savedKey] ?? "Saved."}</div>;
+  if (savedKey) {
+    const applied = savedKey.startsWith("applied:")
+      ? `Explicit Brand Brain apply completed (${savedKey.replace("applied:", "")}). Audit history preserved.`
+      : null;
+    return (
+      <div role="status" className="mt-5 rounded-xl border border-[#87d2ac]/25 bg-[#87d2ac]/8 px-4 py-3 text-sm text-[#a9dcc1]">
+        {applied ?? savedMessages[savedKey] ?? "Saved."}
+      </div>
+    );
+  }
   return null;
 }

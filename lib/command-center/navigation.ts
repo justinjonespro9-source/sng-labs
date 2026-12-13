@@ -21,6 +21,7 @@ export const commandCenterNavigationGroups = [
   ] },
   { label: "Distribution", items: [
     { href: "/command-center/queue", label: "Content Queue", key: "queue" },
+    { href: "/command-center/social-accounts", label: "Social Accounts", key: "social-accounts" },
     { href: "/command-center/engagement", label: "Engagement", key: "engagement" },
     { href: "/command-center/account-health", label: "Account Health", key: "account-health" },
   ] },
@@ -34,5 +35,5 @@ export type CommandCenterNavigationItem = (typeof commandCenterNavigationGroups)
 export const commandCenterNavigation: CommandCenterNavigationItem[] = commandCenterNavigationGroups.flatMap((group): readonly CommandCenterNavigationItem[] => group.items);
 
 export const scaffoldSections = commandCenterNavigation.filter(
-  (item) => !["overview", "today", "sports-intelligence", "opportunities", "ai-lab", "queue", "brands", "markets", "campaigns", "relationships", "live-desk", "sports", "growth", "scorecards"].includes(item.key),
+  (item) => !["overview", "today", "sports-intelligence", "opportunities", "ai-lab", "queue", "brands", "markets", "campaigns", "relationships", "live-desk", "sports", "growth", "scorecards", "social-accounts"].includes(item.key),
 );

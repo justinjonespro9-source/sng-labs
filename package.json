@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "dev:command-center": "tsx scripts/assert-local-command-center-db.ts --exec npx -- next dev -p 3001",
     "build": "prisma generate && next build",
     "start": "next start",
     "lint": "eslint",
@@ -12,6 +13,9 @@
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:seed": "prisma generate && tsx prisma/seed.ts",
+    "cc:assert-local-db": "tsx scripts/assert-local-command-center-db.ts",
+    "cc:export-intelligence": "tsx scripts/assert-local-command-center-db.ts --exec npx -- tsx scripts/export-command-center-intelligence.ts",
+    "cc:import-intelligence": "tsx scripts/import-command-center-intelligence.ts",
     "game-day:import-nfl": "prisma generate && tsx scripts/import-nfl-schedule.ts",
     "sports:import-roster": "prisma generate && tsx scripts/import-sports-roster.ts",
     "sports:import-event-stats": "prisma generate && tsx scripts/import-sports-event-stats.ts",
@@ -21,7 +25,10 @@
     "sports-intelligence:import-schedule": "prisma generate && tsx scripts/import-sports-intelligence-schedule.ts",
     "sports-intelligence:backfill-nfl": "prisma generate && tsx scripts/backfill-sports-intelligence-nfl.ts",
     "growth:init-exactstat": "prisma generate && tsx scripts/init-exactstat.ts",
-    "growth:init-voteyourcast": "prisma generate && tsx scripts/init-voteyourcast.ts"
+    "growth:init-voteyourcast": "prisma generate && tsx scripts/init-voteyourcast.ts",
+    "social-desk:seed-inventory": "prisma generate && tsx scripts/seed-social-desk-inventory.ts",
+    "social-desk:cleanup-acceptance-local": "tsx scripts/cleanup-acceptance-local-fixture.ts",
+    "social-desk:reconcile-exactstat-brief": "tsx scripts/reconcile-exactstat-growth-brief-draft.ts"
   },
   "dependencies": {
     "@auth/prisma-adapter": "^2.11.3",

@@ -48,6 +48,25 @@ function optionalInt(formData: FormData, key: string, label: string) {
   return Number(raw);
 }
 
+function briefEvidence(formData: FormData) {
+  const secondaryObjective = str(formData, "secondaryObjective");
+  const channelPriorities = str(formData, "channelPriorities");
+  const contentCadence = str(formData, "contentCadence");
+  const successIndicators = str(formData, "successIndicators");
+  const readinessDependencies = str(formData, "readinessDependencies");
+  const strategyPeriodDaysRaw = str(formData, "strategyPeriodDays");
+  const strategyPeriodDays = strategyPeriodDaysRaw && /^\d+$/.test(strategyPeriodDaysRaw) ? Number(strategyPeriodDaysRaw) : 90;
+  if (!secondaryObjective && !channelPriorities && !contentCadence && !successIndicators && !readinessDependencies) return undefined;
+  return {
+    strategyPeriodDays,
+    secondaryObjective,
+    channelPriorities,
+    contentCadence,
+    successIndicators,
+    readinessDependencies,
+  } as Prisma.InputJsonValue;
+}
+
 function briefContent(formData: FormData): BriefContent {
   return {
     stage: z.enum(growthStages).parse(formData.get("stage")),
@@ -80,7 +99,7 @@ export async function createGrowthBriefAction(brandId: string, formData: FormDat
     const user = await requireGrowthEditor();
     const brand = await prisma.brand.findUnique({ where: { id: brandId }, select: { id: true } });
     if (!brand) throw new Error("Brand not found");
-    const brief = await createGrowthBriefDraft(prisma, { brandId, actorId: user.id, content: briefContent(formData) });
+    const brief = await createGrowthBriefDraft(prisma, { brandId, actorId: user.id, content: briefContent(formData), evidence: briefEvidence(formData) });
     revalidateGrowth(brandId);
     return { redirectTo: `${returnTo}?brief=${brief.id}`, saved: "draft" };
   });
@@ -105,7 +124,11 @@ export async function updateGrowthBriefAction(briefId: string, formData: FormDat
   await runFormAction(returnTo, async () => {
     const user = await requireGrowthEditor();
     if (!brief) throw new Error("Growth Brief not found");
+    const evidence = briefEvidence(formData);
     await updateGrowthBriefDraft(prisma, { briefId, actorId: user.id, content: briefContent(formData) });
+    if (evidence) {
+      await prisma.brandGrowthBrief.update({ where: { id: briefId }, data: { evidence } });
+    }
     revalidateGrowth(brief.brandId);
   });
 }

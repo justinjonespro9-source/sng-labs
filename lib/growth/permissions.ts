@@ -18,3 +18,12 @@ export function assertCanEditGrowth(role: string | null | undefined) {
 export function assertCanAllocatePortfolio(role: string | null | undefined) {
   if (!canAllocatePortfolio(role)) throw new Error("Forbidden: portfolio allocation requires an Owner or Admin");
 }
+
+/** Explicit Brand Brain apply is owner/admin only — never silent on APPROVED_FOR_WRITE. */
+export function canApplyBrandBrain(role: string | null | undefined) {
+  return canAllocatePortfolio(role);
+}
+
+export function assertCanApplyBrandBrain(role: string | null | undefined) {
+  if (!canApplyBrandBrain(role)) throw new Error("Forbidden: applying Brand Brain revisions requires an Owner or Admin");
+}

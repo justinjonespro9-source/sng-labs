@@ -35,6 +35,13 @@ yarn-error.log*
 .env*
 !.env.example
 
+# local release backups, dumps, and sensitive business exports (never commit)
+.release-artifacts/
+*.dump
+*.pgdump
+/backups/
+/exports/
+
 # vercel
 .vercel
 

@@ -127,6 +127,8 @@ enum ConnectionStatus {
   NOT_CONNECTED
   CONNECTED
   NEEDS_ATTENTION
+  REAUTHORIZATION_REQUIRED
+  CONNECTION_ERROR
   DISABLED
 }
 
@@ -134,6 +136,30 @@ enum PublishingMode {
   MANUAL
   ASSISTED
   SELECTIVE_AUTOPILOT
+}
+
+enum SocialAccountExistenceStatus {
+  NEEDS_CREATION
+  EXISTING
+  ARCHIVED
+}
+
+enum SocialDeskPriority {
+  PRIORITY
+  DEFERRED
+}
+
+enum IntendedPublishingMethod {
+  MANUAL
+  EXTERNAL_PROVIDER
+  DISCORD_WEBHOOK
+}
+
+enum PublishingProviderTarget {
+  NONE
+  BUFFER
+  PUBLER
+  DISCORD_WEBHOOK
 }
 
 enum OpportunityStatus {
@@ -491,6 +517,34 @@ enum GrowthRecordStatus {
   ARCHIVED
 }
 
+/// Owner-verified product readiness for marketing claims. Never inferred from a website URL alone.
+enum ProductReadiness {
+  CONCEPT
+  DEVELOPMENT
+  PUBLIC_DEMO
+  PRE_LAUNCH
+  PUBLIC
+  GA
+}
+
+enum BrandBrainReviewDecision {
+  PENDING
+  KEEP
+  UPDATE
+  REMOVE
+  UNKNOWN
+  APPROVED_FOR_WRITE
+  APPLIED
+  REJECTED
+}
+
+enum GenerationUsageSource {
+  PROVIDER
+  ESTIMATED
+  UNKNOWN
+  MOCK
+}
+
 enum PortfolioAllocation {
   PRIMARY_PUSH
   ACTIVE_TEST
@@ -589,6 +643,10 @@ model User {
   ownedGrowthActions      GrowthAction[]              @relation("GrowthActionOwner")
   createdGrowthActions    GrowthAction[]              @relation("GrowthActionCreatedBy")
   recordedPublications    Publication[]               @relation("PublicationRecordedBy")
+  createdProductRealities BrandProductReality[]       @relation("ProductRealityCreatedBy")
+  approvedProductRealities BrandProductReality[]      @relation("ProductRealityApprovedBy")
+  brandBrainFieldReviews  BrandBrainFieldReview[]     @relation("BrandBrainFieldReviewUpdatedBy")
+  appliedBrandBrainFieldReviews BrandBrainFieldReview[] @relation("BrandBrainFieldReviewAppliedBy")
   createdAt               DateTime                    @default(now())
   updatedAt               DateTime                    @updatedAt
 }
@@ -661,6 +719,8 @@ model Brand {
   visualDirection            String
   defaultCadenceNotes        String
   active                     Boolean                     @default(true)
+  /// Social Desk portfolio priority. Deferred brands stay in inventory but are excluded from default AI generation and publishing enablement.
+  socialDeskPriority         SocialDeskPriority          @default(PRIORITY)
   socialAccounts             SocialAccount[]
   angles                     BrandAngle[]
   metricSnapshots            MetricSnapshot[]
@@ -679,6 +739,8 @@ model Brand {
   metricDefinitions          GrowthMetricDefinition[]
   growthMeasurements         GrowthMeasurement[]
   growthActions              GrowthAction[]
+  productRealities           BrandProductReality[]
+  brainFieldReviews          BrandBrainFieldReview[]
   createdAt                  DateTime                    @default(now())
   updatedAt                  DateTime                    @updatedAt
 }
@@ -736,21 +798,32 @@ model SocialAccount {
   id                             String                              @id @default(cuid())
   brandId                        String
   platform                       SocialPlatform
+  /// Stable seed key `${brandKey}:${platform}` for inventory rows. Null for ad-hoc operator-added destinations.
+  inventorySlotKey               String?                             @unique
   externalAccountId              String?
   accountType                    SocialAccountType                   @default(UNKNOWN)
   lifecycleStatus                SocialAccountLifecycleStatus        @default(KNOWN)
+  existenceStatus                SocialAccountExistenceStatus        @default(EXISTING)
   handle                         String?
   displayName                    String?
   profileUrl                     String?
+  /// Non-secret reference only (e.g. "ops shared mailbox label"). Never store passwords.
+  ownershipEmailRef              String?
   ownershipNotes                 String?                             @db.Text
+  inventoryNotes                 String?                             @db.Text
   metadataVerifiedAt             DateTime?
   lastSuccessfulApiInteractionAt DateTime?
+  lastSuccessfulPublicationAt    DateTime?
   publishingEnabled              Boolean                             @default(false)
   analyticsEnabled               Boolean                             @default(false)
   communityEnabled               Boolean                             @default(false)
   isDefaultForPlatform           Boolean                             @default(false)
   connectionStatus               ConnectionStatus                    @default(NOT_CONNECTED)
   publishingMode                 PublishingMode                      @default(MANUAL)
+  intendedPublishingMethod       IntendedPublishingMethod            @default(MANUAL)
+  /// Future provider mapping only. Does not imply a live connection.
+  publisherProvider              PublishingProviderTarget            @default(NONE)
+  publisherExternalId            String?
   cadenceRules                   Json?
   platformRules                  Json?
   autopilotAllowed               Boolean                             @default(false)
@@ -769,6 +842,8 @@ model SocialAccount {
   @@unique([platform, externalAccountId])
   @@index([brandId, platform, lifecycleStatus])
   @@index([platform, connectionStatus])
+  @@index([existenceStatus, publisherProvider])
+  @@index([brandId, existenceStatus])
 }
 
 model SocialPlatformApplication {
@@ -2098,6 +2173,11 @@ model GenerationRun {
   structuredOutput     Json?
   status               GenerationRunStatus       @default(PENDING)
   errorMessage         String?                   @db.Text
+  inputTokens          Int?
+  outputTokens         Int?
+  totalTokens          Int?
+  estimatedCostUsd     Decimal?                  @db.Decimal(12, 6)
+  usageSource          GenerationUsageSource?
   createdBy            User?                     @relation(fields: [createdById], references: [id], onDelete: SetNull)
   brand                Brand?                    @relation(fields: [brandId], references: [id], onDelete: SetNull)
   campaign             Campaign?                 @relation(fields: [campaignId], references: [id], onDelete: SetNull)
@@ -2318,4 +2398,66 @@ model GrowthAction {
 
   @@index([status, operatorPriority, dueAt])
   @@index([ownerId, status])
+}
+
+/// Revision-controlled verified product reality for marketing claims. DRAFT is never treated as verified fact in generation.
+model BrandProductReality {
+  id                          String             @id @default(cuid())
+  brandId                     String
+  revision                    Int
+  status                      GrowthRecordStatus @default(DRAFT)
+  readiness                   ProductReadiness   @default(DEVELOPMENT)
+  verifiedCapabilities        String[]           @default([])
+  knownLimitations            String[]           @default([])
+  proposedFutureCapabilities  String[]           @default([])
+  unverifiedClaims            String[]           @default([])
+  publicParticipationAvailable Boolean           @default(false)
+  publicParticipationNotes    String?            @db.Text
+  /// JSON array of { url, label, purpose, verifiedAt }
+  verifiedDestinations        Json?
+  approvedCtas                String[]           @default([])
+  trustedDataSources          String[]           @default([])
+  verifiedAt                  DateTime?
+  evidence                    Json?
+  notes                       String?            @db.Text
+  createdById                 String?
+  approvedById                String?
+  approvedAt                  DateTime?
+  supersedesId                String?            @unique
+  brand                       Brand              @relation(fields: [brandId], references: [id], onDelete: Cascade)
+  createdBy                   User?              @relation("ProductRealityCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  approvedBy                  User?              @relation("ProductRealityApprovedBy", fields: [approvedById], references: [id], onDelete: SetNull)
+  supersedes                  BrandProductReality? @relation("ProductRealityLineage", fields: [supersedesId], references: [id], onDelete: Restrict)
+  supersededBy                BrandProductReality? @relation("ProductRealityLineage")
+  createdAt                   DateTime           @default(now())
+  updatedAt                   DateTime           @updatedAt
+
+  @@unique([brandId, revision])
+  @@index([brandId, status])
+  @@index([status, verifiedAt])
+}
+
+/// Field-level Brand Brain V2 owner review decisions. Does not mutate Brand Brain until a separate approved write step.
+model BrandBrainFieldReview {
+  id              String                   @id @default(cuid())
+  brandId         String
+  fieldKey        String
+  existingValue   String?                  @db.Text
+  proposedValue   String?                  @db.Text
+  reason          String?                  @db.Text
+  verificationDependency String?           @db.Text
+  decision        BrandBrainReviewDecision @default(PENDING)
+  /// Set when an explicit owner Apply writes this row onto Brand. Never set by decision alone.
+  appliedAt       DateTime?
+  appliedById     String?
+  appliedBrandVersion Int?
+  updatedById     String?
+  brand           Brand                    @relation(fields: [brandId], references: [id], onDelete: Cascade)
+  updatedBy       User?                    @relation("BrandBrainFieldReviewUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  appliedBy       User?                    @relation("BrandBrainFieldReviewAppliedBy", fields: [appliedById], references: [id], onDelete: SetNull)
+  createdAt       DateTime                 @default(now())
+  updatedAt       DateTime                 @updatedAt
+
+  @@unique([brandId, fieldKey])
+  @@index([brandId, decision])
 }

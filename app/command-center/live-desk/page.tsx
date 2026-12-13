@@ -16,8 +16,20 @@ export default async function LiveDeskPage({ searchParams }: { searchParams: Pro
   const filters = await searchParams;
   const league = filters.league === "NFL" || !filters.league ? "NFL" : filters.league;
   const season = Number(filters.season || 2026);
-  const week = Number(filters.week || 1);
   const reviewStatus = reviewStatuses.includes(filters.status as typeof reviewStatuses[number]) ? filters.status as typeof reviewStatuses[number] : undefined;
+  const availableWeeks = await prisma.growthEvent.findMany({
+    where: { league, season },
+    select: { week: true, startsAt: true },
+    orderBy: { startsAt: "asc" },
+  });
+  const now = new Date();
+  const weekContainingNow = availableWeeks.find((event) => {
+    const start = event.startsAt.getTime();
+    return start <= now.getTime() && start + 7 * 86_400_000 > now.getTime();
+  })?.week;
+  const latestImportedWeek = availableWeeks.at(-1)?.week;
+  const week = Number(filters.week || weekContainingNow || latestImportedWeek || 1);
+  const scheduleImported = availableWeeks.length > 0;
   const startDate = filters.date ? new Date(`${filters.date}T00:00:00.000Z`) : null;
   const endDate = startDate ? new Date(startDate.getTime() + 86_400_000) : null;
   const eventWhere = { league, season, week, ...(startDate && endDate ? { startsAt: { gte: startDate, lt: endDate } } : {}) };
@@ -50,7 +62,7 @@ export default async function LiveDeskPage({ searchParams }: { searchParams: Pro
         </form>
         <form action={evaluateNflWeekAction}><input type="hidden" name="season" value={season} /><input type="hidden" name="week" value={week} /><button className="rounded-lg bg-[#b8d4c8] px-4 py-2 text-sm font-semibold text-[#07100c]">Evaluate NFL week</button></form>
       </div>
-      <p className="mt-4 text-xs leading-5 text-[#747976]">Evaluation is deterministic and creates reviewable recommendations only. It does not call AI, create Content, publish, or poll external sources.</p>
+      <p className="mt-4 text-xs leading-5 text-[#747976]">Evaluation is deterministic and creates reviewable recommendations only. It does not call AI, create Content, publish, or poll external sources. The calendar date filter is optional and independent of NFL week. {scheduleImported ? `Default week uses the imported slate containing today when available (currently week ${week}).` : "This isolated database currently has no imported NFL events, so the week control defaults to 1 until a reviewed schedule import is available."}</p>
     </section>
 
     <section className="mt-8"><div className="flex items-end justify-between"><div><p className="text-[10px] uppercase tracking-[.18em] text-[#b8d4c8]">Slate decisions</p><h2 className="mt-2 font-display text-xl text-white">NFL {season} · Week {week}</h2></div><span className="text-xs text-[#747976]">{slateRecommendations.length} decisions</span></div>
@@ -58,7 +70,7 @@ export default async function LiveDeskPage({ searchParams }: { searchParams: Pro
     </section>
 
     <section className="mt-9"><div className="flex items-end justify-between"><div><p className="text-[10px] uppercase tracking-[.18em] text-[#b8d4c8]">Canonical schedule</p><h2 className="mt-2 font-display text-xl text-white">Events</h2></div><span className="text-xs text-[#747976]">{events.length} imported events</span></div>
-      <div className="mt-4 space-y-4">{events.map((event) => { const eventRecommendations = byEvent.get(event.id) ?? []; return <article key={event.id} className="rounded-2xl border border-white/8 bg-[#101214] p-5"><div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-[10px] uppercase tracking-[.15em] text-[#747976]">{event.startsAt.toLocaleString()} · {event.status.replaceAll("_", " ")}</p><h3 className="mt-2 font-display text-lg text-white">{event.awayTeam?.name ?? "Away team"} at {event.homeTeam?.name ?? "Home team"}</h3><p className="mt-1 text-xs text-[#8f9391]">{event.venue?.name ?? event.venueName ?? "Venue TBD"}{event.neutralSite ? " · Neutral site" : event.market ? ` · ${event.market.name}` : ""}</p></div><span className="rounded-full border border-white/10 px-3 py-1 text-xs text-[#b8d4c8]">{eventRecommendations.length} recommendation{eventRecommendations.length === 1 ? "" : "s"}</span></div><div className="mt-4 grid gap-3 lg:grid-cols-2">{eventRecommendations.map((item) => <RecommendationCard key={item.id} item={item} />)}{!eventRecommendations.length && <p className="text-xs text-[#747976]">No relevant brand execution was recommended for this event.</p>}</div></article>; })}{!events.length && <p className="rounded-2xl border border-dashed border-white/10 p-10 text-center text-sm text-[#8f9391]">No imported events match this filter. Run the reviewed fixture import first.</p>}</div>
+      <div className="mt-4 space-y-4">{events.map((event) => { const eventRecommendations = byEvent.get(event.id) ?? []; return <article key={event.id} className="rounded-2xl border border-white/8 bg-[#101214] p-5"><div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-[10px] uppercase tracking-[.15em] text-[#747976]">{event.startsAt.toLocaleString()} · {event.status.replaceAll("_", " ")}</p><h3 className="mt-2 font-display text-lg text-white">{event.awayTeam?.name ?? "Away team"} at {event.homeTeam?.name ?? "Home team"}</h3><p className="mt-1 text-xs text-[#8f9391]">{event.venue?.name ?? event.venueName ?? "Venue TBD"}{event.neutralSite ? " · Neutral site" : event.market ? ` · ${event.market.name}` : ""}</p></div><span className="rounded-full border border-white/10 px-3 py-1 text-xs text-[#b8d4c8]">{eventRecommendations.length} recommendation{eventRecommendations.length === 1 ? "" : "s"}</span></div><div className="mt-4 grid gap-3 lg:grid-cols-2">{eventRecommendations.map((item) => <RecommendationCard key={item.id} item={item} />)}{!eventRecommendations.length && <p className="text-xs text-[#747976]">No relevant brand execution was recommended for this event.</p>}</div></article>; })}{!events.length && <p className="rounded-2xl border border-dashed border-white/10 p-10 text-center text-sm text-[#8f9391]">{scheduleImported ? "No imported events match this week/date filter." : "No NFL schedule is loaded in this isolated database. Missing events are an ingestion/data gap here, not invented fixtures. Import a reviewed schedule before evaluating current-week opportunities."}</p>}</div>
     </section>
   </div>;
 }
