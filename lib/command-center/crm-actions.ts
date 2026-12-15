@@ -163,6 +163,76 @@ export async function createContactOnOrganization(organizationId: string, formDa
     await audit(user.id, "contact.create", "Contact", result.contact!.id, { organizationId });
     revalidatePath(orgPath(organizationId));
     revalidatePath("/command-center/relationships");
+    revalidatePath("/command-center/contacts");
+    revalidatePath(contactPath(result.contact!.id));
+    return { redirectTo: contactPath(result.contact!.id, true), saved: "contact" };
+  });
+}
+
+/** Directory create: same Contact model as org workspace create; redirects to contact edit for enrichment. */
+export async function createContactFromDirectory(formData: FormData) {
+  await runFormAction("/command-center/contacts", async () => {
+    const user = await requireEditor();
+    const organizationId = String(formData.get("organizationId") || "").trim();
+    if (!organizationId) throw new Error("Organization is required");
+
+    const input = z
+      .object({
+        name: text,
+        title: optionalText,
+        department: optionalText,
+        departmentCustom: optionalText,
+        email: optionalText,
+        phone: optionalText,
+        linkedInUrl: optionalText,
+        notes: optionalText,
+        acknowledgeDuplicates: z.string().optional(),
+      })
+      .parse({
+        name: formData.get("name"),
+        title: formData.get("title"),
+        department: formData.get("department"),
+        departmentCustom: formData.get("departmentCustom"),
+        email: formData.get("email"),
+        phone: formData.get("phone"),
+        linkedInUrl: formData.get("linkedInUrl"),
+        notes: formData.get("notes"),
+        acknowledgeDuplicates: String(formData.get("acknowledgeDuplicates") ?? ""),
+      });
+
+    const organization = await prisma.organization.findUnique({ where: { id: organizationId }, select: { id: true } });
+    if (!organization) throw new Error("Organization not found");
+
+    const department = input.departmentCustom || input.department;
+    const result = await createEnrichedContact(
+      prisma,
+      {
+        name: input.name,
+        title: input.title,
+        department,
+        organizationId,
+        email: input.email,
+        phone: input.phone,
+        linkedInUrl: input.linkedInUrl,
+        informationSource: "manual",
+        lastVerifiedAt: new Date(),
+        notes: input.notes,
+        employmentStatus: "CURRENT",
+      },
+      { acknowledgeDuplicates: input.acknowledgeDuplicates === "yes" },
+    );
+
+    if (!result.ok) {
+      const detail = result.warnings
+        .map((warning) => `${warning.name} (${warning.reason}${warning.organizationName ? ` · ${warning.organizationName}` : ""})`)
+        .join("; ");
+      throw new Error(`Possible duplicate contact(s): ${detail}. Check “acknowledge duplicates” to create anyway — never silently merged.`);
+    }
+
+    await audit(user.id, "contact.create", "Contact", result.contact!.id, { organizationId, source: "contacts-directory" });
+    revalidatePath("/command-center/contacts");
+    revalidatePath(orgPath(organizationId));
+    revalidatePath("/command-center/relationships");
     revalidatePath(contactPath(result.contact!.id));
     return { redirectTo: contactPath(result.contact!.id, true), saved: "contact" };
   });
@@ -360,6 +430,7 @@ export async function updateContactEnrichment(contactId: string, formData: FormD
     await audit(user.id, "contact.update", "Contact", contactId);
     if (contact.organizationId) revalidatePath(orgPath(contact.organizationId));
     if (nextOrgId) revalidatePath(orgPath(nextOrgId));
+    revalidatePath("/command-center/contacts");
     revalidatePath(contactPath(contactId));
     return { saved: "contact" };
   });
@@ -388,6 +459,7 @@ export async function upsertContactProductInterest(contactId: string, formData: 
     await upsertProductInterest(prisma, { contactId, ...input });
     await audit(user.id, "contact.product_interest.upsert", "Contact", contactId, { brandId: input.brandId, status: input.status });
     if (contact.organizationId) revalidatePath(orgPath(contact.organizationId));
+    revalidatePath("/command-center/contacts");
     revalidatePath(contactPath(contactId));
     return { saved: "product-interest" };
   });
@@ -462,6 +534,7 @@ export async function updateContactRelationshipWorkspace(contactId: string, form
     }
 
     revalidatePath(contactPath(contactId));
+    revalidatePath("/command-center/contacts");
     revalidatePath(orgPath(contact.organizationId));
     revalidatePath(`/command-center/relationships/${relationship.id}`);
     return { saved: "relationship" };
@@ -552,6 +625,7 @@ export async function logContactCommunication(contactId: string, formData: FormD
 
     await audit(user.id, "relationship.activity", "Relationship", relationship.id, { contactId, direction: input.direction });
     revalidatePath(contactPath(contactId));
+    revalidatePath("/command-center/contacts");
     revalidatePath(orgPath(contact.organizationId));
     revalidatePath(`/command-center/relationships/${relationship.id}`);
     return { saved: "activity" };

@@ -110,18 +110,17 @@ export default async function ContactDetailPage({
   return (
     <div>
       <div className="flex flex-wrap items-center gap-3 text-xs">
+        <Link href="/command-center/contacts" className="text-[#b8d4c8]">
+          ← Contacts
+        </Link>
         {contact.organizationId ? (
-          <Link href={`/command-center/organizations/${contact.organizationId}`} className="text-[#b8d4c8]">
-            ← {contact.organization?.name || "Organization"}
+          <Link href={`/command-center/organizations/${contact.organizationId}`} className="text-[#8f9391] hover:text-[#b8d4c8]">
+            {contact.organization?.name || "Organization"}
           </Link>
-        ) : (
-          <Link href="/command-center/organizations" className="text-[#b8d4c8]">
-            ← Organizations
-          </Link>
-        )}
+        ) : null}
         {primary ? (
           <Link href={`/command-center/relationships/${primary.id}`} className="text-[#8f9391] hover:text-[#b8d4c8]">
-            Open relationship pipeline card →
+            Relationship pipeline →
           </Link>
         ) : null}
       </div>
