@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { signOut } from "@/auth";
+import { CommandCenterEnvironmentBadge } from "@/components/command-center/environment-badge";
 import { commandCenterNavigationGroups } from "@/lib/command-center/navigation";
 
 type SidebarProps = {
@@ -15,11 +16,14 @@ export function CommandCenterSidebar({ user }: SidebarProps) {
   return (
     <aside className="border-b border-white/8 bg-[#0b0d0e] lg:fixed lg:inset-y-0 lg:left-0 lg:w-72 lg:border-b-0 lg:border-r">
       <div className="flex h-full flex-col">
-        <div className="flex items-center justify-between px-6 py-6 lg:block lg:px-7 lg:py-8">
-          <Link href="/command-center" className="font-display text-lg font-semibold tracking-tight text-white">
-            SNG <span className="text-[#b8d4c8]">Command Center</span>
-          </Link>
-          <span className="rounded-full border border-[#b8d4c8]/20 bg-[#b8d4c8]/8 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#b8d4c8]">
+        <div className="flex items-center justify-between gap-3 px-6 py-6 lg:block lg:px-7 lg:py-8">
+          <div className="flex items-start justify-between gap-3">
+            <Link href="/command-center" className="font-display text-lg font-semibold tracking-tight text-white">
+              SNG <span className="text-[#b8d4c8]">Command Center</span>
+            </Link>
+            <CommandCenterEnvironmentBadge />
+          </div>
+          <span className="mt-3 hidden rounded-full border border-[#b8d4c8]/20 bg-[#b8d4c8]/8 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#b8d4c8] lg:inline-flex">
             Private
           </span>
         </div>

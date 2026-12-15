@@ -11,7 +11,7 @@ import { formatCentralDate } from "@/lib/growth/time";
 import { prisma } from "@/lib/prisma";
 
 const stages = [...relationshipStages];
-const types = ["MEDIA", "TEAM", "CREATOR_NETWORK", "CREATOR", "PODCAST", "VENUE", "PARTNER", "AGENCY", "INVESTOR", "OTHER"];
+const types = ["MEDIA", "TEAM", "LEAGUE", "CREATOR_NETWORK", "CREATOR", "PODCAST", "VENUE", "PARTNER", "AGENCY", "INVESTOR", "OTHER"];
 const viewKeys: RelationshipViewKey[] = ["due", "overdue", "noNextAction", "stalled", "recentResponses"];
 
 export default async function RelationshipsPage({ searchParams }: { searchParams: Promise<{ view?: string; campaign?: string; owner?: string; brand?: string; saved?: string; error?: string }> }) {

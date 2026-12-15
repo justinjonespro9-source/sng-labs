@@ -1,19 +1,41 @@
 import { addCentralDays, startOfCentralDay } from "./time";
+import { closedPhaseBStages, phaseBRelationshipStageLabels } from "@/lib/crm/stages";
 
-export const closedRelationshipStages = new Set(["CLOSED", "NOT_PURSUING"]);
+export const closedRelationshipStages = closedPhaseBStages;
 
-export const relationshipStages = ["PROSPECT", "CONTACTED", "CONVERSATION", "OPPORTUNITY", "PARTNER", "CLOSED", "NOT_PURSUING"] as const;
+export const relationshipStages = [
+  "PROSPECT",
+  "CONTACTED",
+  "CONVERSATION",
+  "OPPORTUNITY",
+  "PARTNER",
+  "CLOSED",
+  "NOT_PURSUING",
+  "IDENTIFIED",
+  "CONNECTION_REQUESTED",
+  "CONNECTED",
+  "INTRODUCED",
+  "RESPONDED",
+  "INTERESTED",
+  "MEETING_SCHEDULED",
+  "DEMONSTRATION_COMPLETED",
+  "REFERRED",
+  "UNRESPONSIVE",
+  "NOT_INTERESTED",
+  "DO_NOT_CONTACT",
+] as const;
 export type RelationshipStageName = (typeof relationshipStages)[number];
 
 /** BD pipeline labels. OPPORTUNITY here is a deal stage, not a Content Opportunity. */
 export const relationshipStageLabels: Record<RelationshipStageName, string> = {
-  PROSPECT: "Prospect",
-  CONTACTED: "Contacted",
-  CONVERSATION: "Conversation",
-  OPPORTUNITY: "BD opportunity",
-  PARTNER: "Partner",
+  PROSPECT: "Prospect (legacy)",
+  CONTACTED: "Contacted (legacy)",
+  CONVERSATION: "Conversation (legacy)",
+  OPPORTUNITY: "BD opportunity (legacy)",
+  PARTNER: "Partner (legacy)",
   CLOSED: "Closed",
   NOT_PURSUING: "Not pursuing",
+  ...phaseBRelationshipStageLabels,
 };
 
 export const organizationTypeGuidance: Record<string, string> = {
@@ -22,6 +44,7 @@ export const organizationTypeGuidance: Record<string, string> = {
   CREATOR_NETWORK: "Creator networks and multi-channel groups",
   PODCAST: "Podcasts and audio shows",
   TEAM: "Teams and team properties",
+  LEAGUE: "League offices and league properties",
   VENUE: "Venues and event operators",
   PARTNER: "Strategic or licensing partners",
   AGENCY: "Agencies and intermediaries",

@@ -129,7 +129,7 @@ export async function createOpportunity(formData: FormData) {
 export async function createOrganization(formData: FormData) {
   await runFormAction("/command-center/relationships", async () => {
     const user = await requireEditor();
-    const input = z.object({ name: text, type: z.enum(["MEDIA", "TEAM", "CREATOR_NETWORK", "CREATOR", "PODCAST", "VENUE", "PARTNER", "AGENCY", "INVESTOR", "OTHER"]), marketId: optionalText, websiteUrl: optionalText, notes: optionalText }).parse({
+    const input = z.object({ name: text, type: z.enum(["MEDIA", "TEAM", "CREATOR_NETWORK", "CREATOR", "PODCAST", "VENUE", "PARTNER", "AGENCY", "INVESTOR", "LEAGUE", "OTHER"]), marketId: optionalText, websiteUrl: optionalText, notes: optionalText }).parse({
       name: formData.get("name"), type: formData.get("type"), marketId: formData.get("marketId"), websiteUrl: formData.get("websiteUrl"), notes: formData.get("notes"),
     });
     const organization = await prisma.organization.create({ data: {
@@ -412,7 +412,7 @@ export async function unscheduleDraft(draftId: string) {
 export async function addRelationshipActivity(relationshipId: string, formData: FormData) {
   await runFormAction(`/command-center/relationships/${relationshipId}`, async () => {
     const user = await requireEditor();
-    const type = z.enum(["EMAIL", "DM", "CALL", "MEETING", "NOTE", "FOLLOW_UP", "OTHER"]).parse(formData.get("type"));
+    const type = z.enum(["EMAIL", "DM", "CALL", "MEETING", "NOTE", "FOLLOW_UP", "LINKEDIN", "INTRODUCTION", "REFERRAL", "OTHER"]).parse(formData.get("type"));
     const summary = z.string().trim().min(1).max(5000).parse(formData.get("summary"));
     const nextStep = String(formData.get("nextStep") || "").trim() || null;
     let campaignId = String(formData.get("campaignId") || "").trim() || null;
@@ -422,6 +422,11 @@ export async function addRelationshipActivity(relationshipId: string, formData: 
     const occurredAt = parseCentralInput(formData.get("occurredAt")) ?? new Date();
     const nextFollowUpAt = parseCentralInput(formData.get("nextFollowUpAt"));
     const nextAction = String(formData.get("nextAction") || "").trim() || null;
+    const existing = await prisma.relationship.findUnique({ where: { id: relationshipId }, include: { contact: true } });
+    if (!existing) throw new Error("Relationship not found");
+    if (existing.contact?.doNotContact && direction === "OUTBOUND" && type !== "NOTE") {
+      throw new Error("Contact is marked do-not-contact — outbound outreach is blocked");
+    }
     if (activationId) {
       const activation = await prisma.campaignActivation.findUnique({ where: { id: activationId }, select: { campaignId: true } });
       if (!activation) throw new Error("Activation not found");
@@ -429,7 +434,7 @@ export async function addRelationshipActivity(relationshipId: string, formData: 
       campaignId = activation.campaignId;
     }
     await prisma.$transaction([
-      prisma.relationshipActivity.create({ data: { relationshipId, type, direction, summary, nextStep, occurredAt, campaignId, activationId, executionType } }),
+      prisma.relationshipActivity.create({ data: { relationshipId, contactId: existing.contactId, type, direction, summary, nextStep, occurredAt, campaignId, activationId, executionType } }),
       prisma.relationship.update({ where: { id: relationshipId }, data: { lastOutreachAt: direction === "OUTBOUND" && type !== "NOTE" ? occurredAt : undefined, nextFollowUpAt: nextFollowUpAt ?? undefined, nextAction: nextAction ?? undefined } }),
       ...(campaignId ? [prisma.relationshipCampaign.upsert({ where: { relationshipId_campaignId: { relationshipId, campaignId } }, update: {}, create: { relationshipId, campaignId, source: "ACTIVITY" } })] : []),
       ...(activationId ? [prisma.campaignActivation.update({ where: { id: activationId }, data: { relationships: { connect: { id: relationshipId } } } })] : []),
@@ -444,7 +449,11 @@ export async function addRelationshipActivity(relationshipId: string, formData: 
 export async function updateRelationshipStage(relationshipId: string, formData: FormData) {
   await runFormAction(`/command-center/relationships/${relationshipId}`, async () => {
     const user = await requireEditor();
-    const stage = z.enum(["PROSPECT", "CONTACTED", "CONVERSATION", "OPPORTUNITY", "PARTNER", "CLOSED", "NOT_PURSUING"]).parse(formData.get("stage"));
+    const stage = z.enum([
+      "PROSPECT", "CONTACTED", "CONVERSATION", "OPPORTUNITY", "PARTNER", "CLOSED", "NOT_PURSUING",
+      "IDENTIFIED", "CONNECTION_REQUESTED", "CONNECTED", "INTRODUCED", "RESPONDED", "INTERESTED",
+      "MEETING_SCHEDULED", "DEMONSTRATION_COMPLETED", "REFERRED", "UNRESPONSIVE", "NOT_INTERESTED", "DO_NOT_CONTACT",
+    ]).parse(formData.get("stage"));
     const current = await prisma.relationship.findUnique({ where: { id: relationshipId }, select: { nextAction: true, nextFollowUpAt: true } });
     if (!current) throw new Error("Relationship not found");
     const gaps = relationshipOperatingGaps({ stage, nextAction: current.nextAction, nextFollowUpAt: current.nextFollowUpAt });

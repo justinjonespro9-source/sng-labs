@@ -282,6 +282,7 @@ enum FranchiseLifecycleStatus {
 }
 
 enum RelationshipStage {
+  /// Legacy pipeline stages (preserved)
   PROSPECT
   CONTACTED
   CONVERSATION
@@ -289,6 +290,19 @@ enum RelationshipStage {
   PARTNER
   CLOSED
   NOT_PURSUING
+  /// Phase B outreach stages (personnel-level BD)
+  IDENTIFIED
+  CONNECTION_REQUESTED
+  CONNECTED
+  INTRODUCED
+  RESPONDED
+  INTERESTED
+  MEETING_SCHEDULED
+  DEMONSTRATION_COMPLETED
+  REFERRED
+  UNRESPONSIVE
+  NOT_INTERESTED
+  DO_NOT_CONTACT
 }
 
 enum ActivityType {
@@ -298,7 +312,39 @@ enum ActivityType {
   MEETING
   NOTE
   FOLLOW_UP
+  LINKEDIN
+  INTRODUCTION
+  REFERRAL
   OTHER
+}
+
+enum ContactEmploymentStatus {
+  CURRENT
+  FORMER
+  UNKNOWN
+}
+
+enum ContactSeniority {
+  EXECUTIVE
+  VP
+  DIRECTOR
+  MANAGER
+  SPECIALIST
+  COORDINATOR
+  INTERN
+  OTHER
+  UNKNOWN
+}
+
+/// Structured product interest for a contact × brand. Introduction alone does not imply INTERESTED.
+enum ProductInterestStatus {
+  NOT_INTRODUCED
+  INTRODUCED
+  INTERESTED
+  DEMONSTRATION_REQUESTED
+  PILOT_DISCUSSION
+  NOT_INTERESTED
+  UNKNOWN
 }
 
 enum GrowthEventType {
@@ -750,6 +796,7 @@ model Brand {
   growthActions              GrowthAction[]
   productRealities           BrandProductReality[]
   brainFieldReviews          BrandBrainFieldReview[]
+  contactProductInterests    ContactProductInterest[]
   createdAt                  DateTime                    @default(now())
   updatedAt                  DateTime                    @updatedAt
 }
@@ -1529,6 +1576,7 @@ model Organization {
   campaigns              Campaign[]                 @relation("CampaignOrganizations")
   contacts               Contact[]
   relationships          Relationship[]
+  employmentHistory      ContactEmployment[]
   createdAt              DateTime                   @default(now())
   updatedAt              DateTime                   @updatedAt
 
@@ -1537,21 +1585,78 @@ model Organization {
 }
 
 model Contact {
-  id             String                 @id @default(cuid())
-  name           String
-  title          String?
-  organizationId String?
-  email          String?
-  socialHandle   String?
-  profileUrl     String?
-  notes          String?
-  organization   Organization?          @relation(fields: [organizationId], references: [id], onDelete: SetNull)
-  relationships  Relationship[]
-  activities     RelationshipActivity[]
-  createdAt      DateTime               @default(now())
-  updatedAt      DateTime               @updatedAt
+  id                  String                   @id @default(cuid())
+  name                String
+  title               String?
+  /// Suggested department taxonomy (Fan Engagement, etc.) or a custom value.
+  department          String?
+  seniority           ContactSeniority         @default(UNKNOWN)
+  organizationId      String?
+  email               String?
+  phone               String?
+  socialHandle        String?
+  /// Legacy/general profile URL. Prefer linkedInUrl for LinkedIn.
+  profileUrl          String?
+  linkedInUrl         String?
+  /// How contact info was obtained (manual entry, referral, public page, etc.). No scraping.
+  informationSource   String?
+  lastVerifiedAt      DateTime?
+  notes               String?                  @db.Text
+  /// Free-text contact preferences (channel, timing). Not automated enforcement beyond doNotContact.
+  preferences         String?                  @db.Text
+  doNotContact        Boolean                  @default(false)
+  employmentStatus    ContactEmploymentStatus  @default(UNKNOWN)
+  organization        Organization?            @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  relationships       Relationship[]
+  activities          RelationshipActivity[]
+  employmentHistory   ContactEmployment[]
+  productInterests    ContactProductInterest[]
+  createdAt           DateTime                 @default(now())
+  updatedAt           DateTime                 @updatedAt
 
   @@index([organizationId, name])
+  @@index([doNotContact, organizationId])
+  @@index([email])
+  @@index([linkedInUrl])
+}
+
+/// Historical and current organizational affiliations. Changing Contact.organizationId should append history, not erase it.
+model ContactEmployment {
+  id             String        @id @default(cuid())
+  contactId      String
+  organizationId String
+  title          String?
+  department     String?
+  isCurrent      Boolean       @default(false)
+  startedAt      DateTime?
+  endedAt        DateTime?
+  notes          String?
+  contact        Contact       @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@index([contactId, isCurrent])
+  @@index([organizationId, endedAt])
+}
+
+model ContactProductInterest {
+  id              String                @id @default(cuid())
+  contactId       String
+  brandId         String
+  status          ProductInterestStatus @default(UNKNOWN)
+  evidence        String?               @db.Text
+  notes           String?               @db.Text
+  statusChangedAt DateTime              @default(now())
+  introducedAt    DateTime?
+  contact         Contact               @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  brand           Brand                 @relation(fields: [brandId], references: [id], onDelete: Cascade)
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
+
+  @@unique([contactId, brandId])
+  @@index([brandId, status])
+  @@index([status, statusChangedAt])
 }
 
 model Relationship {

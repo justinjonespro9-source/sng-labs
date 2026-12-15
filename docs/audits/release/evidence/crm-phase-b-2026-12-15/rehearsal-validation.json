@@ -1,0 +1,33 @@
+{
+  "ok": true,
+  "identity": {
+    "hostClass": "neon-other",
+    "endpointId": "ep-billowing-union-awo2csvz",
+    "database": "neondb",
+    "isProductionHost": false
+  },
+  "assertions": {
+    "phaseAFoundationIntact": true,
+    "organizationsPreserved": true,
+    "campaignsPreserved": true,
+    "multiplePersonnelOnOrg": true,
+    "productInterestEvidenceRequired": true,
+    "doNotContactHonored": true,
+    "noSilentDuplicateMerge": true
+  },
+  "before": {
+    "orgs": 198,
+    "campaigns": 12,
+    "foundationTeams": 190,
+    "contacts": 0,
+    "relationships": 0
+  },
+  "after": {
+    "orgs": 198,
+    "campaigns": 12,
+    "foundationTeams": 190,
+    "contacts": 2,
+    "relationships": 2,
+    "multiPersonnel": 2
+  }
+}
