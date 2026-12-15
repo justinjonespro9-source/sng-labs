@@ -1,0 +1,87 @@
+{
+  "label": "before",
+  "capturedAt": "2026-12-15T23:51:51.720Z",
+  "endpointId": "ep-snowy-star-awqzs6ol",
+  "pooled": false,
+  "database": "neondb",
+  "brands": 7,
+  "brandKeys": [
+    "eyez-on-the-prize",
+    "fantasytrack",
+    "handicap-hero",
+    "rank-eye-q",
+    "sng-labs",
+    "stadium-slop",
+    "team-m8tes"
+  ],
+  "brandSnapshot": [
+    {
+      "id": "cmu1a0ab40006kuqkjztim7iz",
+      "key": "eyez-on-the-prize",
+      "name": "Eyez on the Prize",
+      "active": true,
+      "socialDeskPriority": "PRIORITY",
+      "updatedAt": "2026-09-19T14:51:12.848Z"
+    },
+    {
+      "id": "cmu1a0a4v0003kuqkn4ks6oka",
+      "key": "fantasytrack",
+      "name": "FantasyTrack",
+      "active": true,
+      "socialDeskPriority": "PRIORITY",
+      "updatedAt": "2026-09-19T14:51:12.595Z"
+    },
+    {
+      "id": "cmu1a0a2c0002kuqkn8jjpipi",
+      "key": "handicap-hero",
+      "name": "Handicap Hero",
+      "active": true,
+      "socialDeskPriority": "PRIORITY",
+      "updatedAt": "2026-09-19T14:51:12.513Z"
+    },
+    {
+      "id": "cmu1a0a090001kuqkg7rkuxw6",
+      "key": "rank-eye-q",
+      "name": "RankEyeQ",
+      "active": true,
+      "socialDeskPriority": "PRIORITY",
+      "updatedAt": "2026-09-19T14:51:12.433Z"
+    },
+    {
+      "id": "cmu1a09wz0000kuqkbh6u9691",
+      "key": "sng-labs",
+      "name": "SNG LABS",
+      "active": true,
+      "socialDeskPriority": "PRIORITY",
+      "updatedAt": "2026-10-14T18:42:23.984Z"
+    },
+    {
+      "id": "cmu1a0a700004kuqkbtjn2eou",
+      "key": "stadium-slop",
+      "name": "Stadium Slop",
+      "active": true,
+      "socialDeskPriority": "PRIORITY",
+      "updatedAt": "2026-09-19T14:51:12.678Z"
+    },
+    {
+      "id": "cmu1a0a920005kuqksw4c9c6k",
+      "key": "team-m8tes",
+      "name": "Team-M8tes",
+      "active": true,
+      "socialDeskPriority": "PRIORITY",
+      "updatedAt": "2026-09-19T14:51:12.762Z"
+    }
+  ],
+  "missingCanonical": [
+    "exactstat",
+    "vote-your-cast"
+  ],
+  "campaigns": 12,
+  "organizations": 199,
+  "contacts": 1,
+  "relationships": 0,
+  "relationshipActivities": 0,
+  "contactProductInterests": 0,
+  "opportunities": 3,
+  "publishingEnabledSocial": 0
+}

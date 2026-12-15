@@ -1,0 +1,71 @@
+{
+  "sevenExistingKeysUnchanged": [
+    "eyez-on-the-prize",
+    "fantasytrack",
+    "handicap-hero",
+    "rank-eye-q",
+    "sng-labs",
+    "stadium-slop",
+    "team-m8tes"
+  ],
+  "sevenExistingChanged": [],
+  "createdKeys": [
+    "exactstat",
+    "vote-your-cast"
+  ],
+  "exactstat": {
+    "id": "cmxpcxc160000kuzribvdxiud",
+    "key": "exactstat",
+    "name": "ExactStat",
+    "active": true,
+    "socialDeskPriority": "PRIORITY",
+    "updatedAt": "2026-12-15T23:53:12.234Z"
+  },
+  "voteyourcast": {
+    "id": "cmxpcxc3i0001kuzr4zedhdsg",
+    "key": "vote-your-cast",
+    "name": "VoteYourCast",
+    "active": true,
+    "socialDeskPriority": "DEFERRED",
+    "updatedAt": "2026-12-15T23:53:12.319Z"
+  },
+  "crmSelectorCount": 9,
+  "crmSelectorNames": [
+    "ExactStat",
+    "Eyez on the Prize",
+    "FantasyTrack",
+    "Handicap Hero",
+    "RankEyeQ",
+    "SNG LABS",
+    "Stadium Slop",
+    "Team-M8tes",
+    "VoteYourCast"
+  ],
+  "preservation": {
+    "campaigns": true,
+    "organizations": true,
+    "contacts": true,
+    "relationships": true,
+    "relationshipActivities": true,
+    "contactProductInterests": true,
+    "opportunities": true,
+    "publishingEnabledSocial": true
+  },
+  "allPreserved": true,
+  "before": {
+    "brands": 7,
+    "campaigns": 12,
+    "organizations": 199,
+    "contacts": 1,
+    "relationships": 0,
+    "opportunities": 3
+  },
+  "after": {
+    "brands": 9,
+    "campaigns": 12,
+    "organizations": 199,
+    "contacts": 1,
+    "relationships": 0,
+    "opportunities": 3
+  }
+}

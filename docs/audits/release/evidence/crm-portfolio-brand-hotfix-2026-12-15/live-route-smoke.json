@@ -1,0 +1,32 @@
+[
+  {
+    "url": "https://www.snglabs.com/",
+    "status": 200,
+    "final": "https://www.snglabs.com/"
+  },
+  {
+    "url": "https://www.snglabs.com/command-center/organizations",
+    "status": 200,
+    "final": "https://www.snglabs.com/sign-in?callbackUrl=https%3A%2F%2Fwww.snglabs.com%2Fcommand-center%2Forganizations"
+  },
+  {
+    "url": "https://www.snglabs.com/command-center/contacts",
+    "status": 200,
+    "final": "https://www.snglabs.com/sign-in?callbackUrl=https%3A%2F%2Fwww.snglabs.com%2Fcommand-center%2Fcontacts"
+  },
+  {
+    "url": "https://www.snglabs.com/command-center/campaigns",
+    "status": 200,
+    "final": "https://www.snglabs.com/sign-in?callbackUrl=https%3A%2F%2Fwww.snglabs.com%2Fcommand-center%2Fcampaigns"
+  },
+  {
+    "url": "https://www.snglabs.com/command-center/relationships",
+    "status": 200,
+    "final": "https://www.snglabs.com/sign-in?callbackUrl=https%3A%2F%2Fwww.snglabs.com%2Fcommand-center%2Frelationships"
+  },
+  {
+    "url": "https://www.snglabs.com/command-center/scorecards",
+    "status": 200,
+    "final": "https://www.snglabs.com/sign-in?callbackUrl=https%3A%2F%2Fwww.snglabs.com%2Fcommand-center%2Fscorecards"
+  }
+]
