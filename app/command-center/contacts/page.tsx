@@ -4,6 +4,7 @@ import { FormNotice } from "@/components/command-center/form-notice";
 import { PageHeader } from "@/components/command-center/page-header";
 import { requireCommandCenterUser } from "@/lib/auth/session";
 import { createContactFromDirectory } from "@/lib/command-center/crm-actions";
+import { listCrmBrandOptions } from "@/lib/command-center/crm-brands";
 import {
   buildContactDirectoryWhere,
   CONTACT_DIRECTORY_PAGE_SIZE,
@@ -75,7 +76,7 @@ export default async function ContactsDirectoryPage({
       orderBy: { name: "asc" },
       select: { id: true, name: true },
     }),
-    prisma.brand.findMany({ where: { active: true }, orderBy: { name: "asc" }, select: { id: true, name: true } }),
+    listCrmBrandOptions(prisma),
     prisma.contact.findMany({
       where: { department: { not: null } },
       select: { department: true },

@@ -1,12 +1,13 @@
 import { CheckboxGroup, Field, Select, SubmitButton } from "@/components/command-center/form-fields";
 import { PageHeader } from "@/components/command-center/page-header";
 import { createMarket, createTeam } from "@/lib/command-center/actions";
+import { listCrmBrandOptions } from "@/lib/command-center/crm-brands";
 import { prisma } from "@/lib/prisma";
 
 export default async function MarketsPage() {
   const [markets, brands] = await Promise.all([
     prisma.market.findMany({ include: { teams: { include: { brands: true, campaigns: true, opportunities: true }, orderBy: { name: "asc" } }, campaigns: true, opportunities: true, organizations: true }, orderBy: { name: "asc" } }),
-    prisma.brand.findMany({ orderBy: { name: "asc" } }),
+    listCrmBrandOptions(prisma),
   ]);
   return <div><PageHeader title="Markets & Teams" description="A lightweight strategy map connecting geography, teams, and legitimate product relevance." />
     <section className="mt-8 grid gap-5 xl:grid-cols-2">

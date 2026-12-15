@@ -9,6 +9,7 @@ import {
   updateContactRelationshipWorkspace,
   upsertContactProductInterest,
 } from "@/lib/command-center/crm-actions";
+import { listCrmBrandOptions } from "@/lib/command-center/crm-brands";
 import { suggestedContactDepartments } from "@/lib/crm/departments";
 import {
   activityTypeLabels,
@@ -61,7 +62,7 @@ export default async function ContactDetailPage({
         },
       },
     }),
-    prisma.brand.findMany({ where: { active: true }, orderBy: { name: "asc" }, select: { id: true, name: true } }),
+    listCrmBrandOptions(prisma),
     prisma.campaign.findMany({
       where: { status: { in: ["PLANNING", "ACTIVE", "PAUSED"] } },
       orderBy: { name: "asc" },
