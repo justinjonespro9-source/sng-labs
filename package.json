@@ -28,7 +28,11 @@
     "growth:init-voteyourcast": "prisma generate && tsx scripts/init-voteyourcast.ts",
     "social-desk:seed-inventory": "prisma generate && tsx scripts/seed-social-desk-inventory.ts",
     "social-desk:cleanup-acceptance-local": "tsx scripts/cleanup-acceptance-local-fixture.ts",
-    "social-desk:reconcile-exactstat-brief": "tsx scripts/reconcile-exactstat-growth-brief-draft.ts"
+    "social-desk:reconcile-exactstat-brief": "tsx scripts/reconcile-exactstat-growth-brief-draft.ts",
+    "sports-foundation:dry-run": "tsx scripts/assert-local-command-center-db.ts --exec npx -- tsx scripts/seed-sports-foundation.ts",
+    "sports-foundation:apply-local": "tsx scripts/assert-local-command-center-db.ts --exec npx -- tsx scripts/seed-sports-foundation.ts --apply",
+    "sports-foundation:assert-rehearsal": "tsx scripts/assert-rehearsal-neon-db.ts",
+    "sports-foundation:create-rehearsal-branch": "tsx scripts/create-neon-rehearsal-branch.ts"
   },
   "dependencies": {
     "@auth/prisma-adapter": "^2.11.3",

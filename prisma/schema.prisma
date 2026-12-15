@@ -269,7 +269,16 @@ enum OrganizationType {
   PARTNER
   AGENCY
   INVESTOR
+  LEAGUE
   OTHER
+}
+
+/// Sports franchise / CRM shell lifecycle. College and non-pro rows may remain unset.
+enum FranchiseLifecycleStatus {
+  ACTIVE
+  FUTURE_EXPANSION
+  INACTIVE
+  HISTORICAL
 }
 
 enum RelationshipStage {
@@ -757,22 +766,27 @@ model Sport {
 }
 
 model League {
-  id                 String                   @id @default(cuid())
-  sportId            String
-  key                String                   @unique
-  code               String                   @unique
-  name               String
-  subdivision        String?
-  active             Boolean                  @default(true)
-  sport              Sport                    @relation(fields: [sportId], references: [id], onDelete: Restrict)
-  seasons            SportsSeason[]
-  teams              Team[]
-  events             GrowthEvent[]
-  ingestionRuns      SportsIngestionRun[]
-  externalIdentities LeagueExternalIdentity[]
-  relevancePolicies  BrandSportsRelevance[]
-  createdAt          DateTime                 @default(now())
-  updatedAt          DateTime                 @updatedAt
+  id                     String                     @id @default(cuid())
+  sportId                String
+  key                    String                     @unique
+  code                   String                     @unique
+  name                   String
+  subdivision            String?
+  websiteUrl             String?
+  active                 Boolean                    @default(true)
+  foundationVersion      String?
+  foundationSource       String?
+  foundationVerifiedAt   DateTime?
+  sport                  Sport                      @relation(fields: [sportId], references: [id], onDelete: Restrict)
+  seasons                SportsSeason[]
+  teams                  Team[]
+  events                 GrowthEvent[]
+  ingestionRuns          SportsIngestionRun[]
+  externalIdentities     LeagueExternalIdentity[]
+  relevancePolicies      BrandSportsRelevance[]
+  primaryOrganization    Organization?              @relation("OrganizationPrimaryLeague")
+  createdAt              DateTime                   @default(now())
+  updatedAt              DateTime                   @updatedAt
 
   @@index([sportId, active])
 }
@@ -1242,46 +1256,55 @@ model Market {
 }
 
 model Team {
-  id                   String                   @id @default(cuid())
-  key                  String                   @unique
-  name                 String
-  marketId             String
-  sport                String
-  league               String
-  leagueId             String?
-  subdivision          String?
-  abbreviation         String?
-  externalSource       String?
-  externalId           String?
-  venueName            String?
-  homeVenueId          String?
-  websiteUrl           String?
-  notes                String?
-  active               Boolean                  @default(true)
-  market               Market                   @relation(fields: [marketId], references: [id], onDelete: Restrict)
-  canonicalLeague      League?                  @relation(fields: [leagueId], references: [id], onDelete: Restrict)
-  homeVenue            Venue?                   @relation("TeamHomeVenue", fields: [homeVenueId], references: [id], onDelete: SetNull)
-  brands               Brand[]                  @relation("BrandTeams")
-  campaigns            Campaign[]               @relation("TeamCampaigns")
-  organizations        Organization[]           @relation("OrganizationTeams")
-  opportunities        Opportunity[]            @relation("TeamOpportunities")
-  events               GrowthEvent[]            @relation("TeamEvents")
-  homeEvents           GrowthEvent[]            @relation("GrowthEventHomeTeam")
-  awayEvents           GrowthEvent[]            @relation("GrowthEventAwayTeam")
-  activations          CampaignActivation[]
-  rosterMemberships    SeasonRosterMembership[]
-  teamDefense          TeamDefense?
-  nflDefenseEventStats NflDefenseEventStat[]
-  externalIdentities   TeamExternalIdentity[]
-  relevancePolicies    BrandSportsRelevance[]
-  createdAt            DateTime                 @default(now())
-  updatedAt            DateTime                 @updatedAt
+  id                     String                     @id @default(cuid())
+  key                    String                     @unique
+  /// Stable franchise identity across renames/relocations. Prefer over display name.
+  franchiseKey           String?
+  name                   String
+  marketId               String
+  sport                  String
+  league                 String
+  leagueId               String?
+  subdivision            String?
+  abbreviation           String?
+  externalSource         String?
+  externalId             String?
+  venueName              String?
+  homeVenueId            String?
+  websiteUrl             String?
+  notes                  String?
+  active                 Boolean                    @default(true)
+  lifecycleStatus        FranchiseLifecycleStatus   @default(ACTIVE)
+  foundationVersion      String?
+  foundationSource       String?
+  foundationVerifiedAt   DateTime?
+  market                 Market                     @relation(fields: [marketId], references: [id], onDelete: Restrict)
+  canonicalLeague        League?                    @relation(fields: [leagueId], references: [id], onDelete: Restrict)
+  homeVenue              Venue?                     @relation("TeamHomeVenue", fields: [homeVenueId], references: [id], onDelete: SetNull)
+  brands                 Brand[]                    @relation("BrandTeams")
+  campaigns              Campaign[]                 @relation("TeamCampaigns")
+  organizations          Organization[]             @relation("OrganizationTeams")
+  primaryOrganization    Organization?              @relation("OrganizationPrimaryTeam")
+  opportunities          Opportunity[]              @relation("TeamOpportunities")
+  events                 GrowthEvent[]              @relation("TeamEvents")
+  homeEvents             GrowthEvent[]              @relation("GrowthEventHomeTeam")
+  awayEvents             GrowthEvent[]              @relation("GrowthEventAwayTeam")
+  activations            CampaignActivation[]
+  rosterMemberships      SeasonRosterMembership[]
+  teamDefense            TeamDefense?
+  nflDefenseEventStats   NflDefenseEventStat[]
+  externalIdentities     TeamExternalIdentity[]
+  relevancePolicies      BrandSportsRelevance[]
+  createdAt              DateTime                   @default(now())
+  updatedAt              DateTime                   @updatedAt
 
   @@unique([league, abbreviation])
   @@unique([externalSource, externalId])
+  @@unique([leagueId, franchiseKey])
   @@index([marketId, league])
   @@index([homeVenueId])
   @@index([leagueId, active])
+  @@index([lifecycleStatus, league])
 }
 
 model TeamExternalIdentity {
@@ -1484,22 +1507,33 @@ model OpportunityRecommendation {
 }
 
 model Organization {
-  id             String           @id @default(cuid())
-  name           String           @unique
-  type           OrganizationType
-  marketId       String?
-  websiteUrl     String?
-  notes          String?
-  market         Market?          @relation(fields: [marketId], references: [id], onDelete: SetNull)
-  teams          Team[]           @relation("OrganizationTeams")
-  relevantBrands Brand[]          @relation("BrandOrganizations")
-  campaigns      Campaign[]       @relation("CampaignOrganizations")
-  contacts       Contact[]
-  relationships  Relationship[]
-  createdAt      DateTime         @default(now())
-  updatedAt      DateTime         @updatedAt
+  id                     String                     @id @default(cuid())
+  /// Stable CRM key, e.g. org:team:minnesota-vikings or org:league:nfl. Independent of display name.
+  key                    String?                    @unique
+  name                   String                     @unique
+  type                   OrganizationType
+  marketId               String?
+  websiteUrl             String?
+  notes                  String?
+  primaryTeamId          String?                    @unique
+  leagueId               String?                    @unique
+  franchiseLifecycle     FranchiseLifecycleStatus?
+  foundationVersion      String?
+  foundationSource       String?
+  foundationVerifiedAt   DateTime?
+  market                 Market?                    @relation(fields: [marketId], references: [id], onDelete: SetNull)
+  primaryTeam            Team?                      @relation("OrganizationPrimaryTeam", fields: [primaryTeamId], references: [id], onDelete: SetNull)
+  league                 League?                    @relation("OrganizationPrimaryLeague", fields: [leagueId], references: [id], onDelete: SetNull)
+  teams                  Team[]                     @relation("OrganizationTeams")
+  relevantBrands         Brand[]                    @relation("BrandOrganizations")
+  campaigns              Campaign[]                 @relation("CampaignOrganizations")
+  contacts               Contact[]
+  relationships          Relationship[]
+  createdAt              DateTime                   @default(now())
+  updatedAt              DateTime                   @updatedAt
 
   @@index([marketId, type])
+  @@index([type, franchiseLifecycle])
 }
 
 model Contact {
