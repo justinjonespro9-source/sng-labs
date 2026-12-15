@@ -109,12 +109,18 @@ Directory loop demo ID: `cmxpbcs950001kuiqj0lsewt5`
 - Product interest `INTERESTED` still requires evidence  
 - Do-not-contact blocks product outreach paths
 
-## Remaining limitations (not blockers for Phase B GO)
+## Remaining limitations (accepted for this release)
 
-1. Contacts directory memory-sorts last-communication / next-follow-up after a capped fetch (2k) — fine for current volumes; index/SQL sort can come later.  
-2. No bulk edit / CSV import.  
-3. Outreach matrix (Phase C) and daily BD queue (Phase D) intentionally absent.  
-4. Neon rehearsal migrated earlier for Phase B schema; **Production migrate/deploy still pending explicit authorization.**
+Owner-accepted for Production cutover; track as **future optimization opportunities**:
+
+1. **Mobile horizontal scrolling** on Contacts directory / dense CRM tables — usable via scroll; later sticky columns or card layout preferred.  
+2. **In-memory sorting** for last-communication / next-follow-up (capped fetch ≤2k) — fine for current volumes; later SQL/index sort.  
+
+Other non-blockers:
+
+3. No bulk edit / CSV import.  
+4. Outreach matrix (Phase C) and daily BD queue (Phase D) intentionally absent.  
+5. Production migrate/deploy requires explicit owner GO (this authorization when granted).
 
 ## Production cutover prerequisites (when authorized)
 
