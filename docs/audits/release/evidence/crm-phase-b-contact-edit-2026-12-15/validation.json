@@ -1,0 +1,17 @@
+{
+  "ok": true,
+  "demoContactPath": "/command-center/contacts/cmxpb2aeq0001kuqgjeqitdoe",
+  "ownerContactPath": "/command-center/contacts/cmxpassjz0001kuumikp5yy9p",
+  "assertions": {
+    "minimalCreate": true,
+    "sameIdAfterEdit": true,
+    "enrichmentPersisted": true,
+    "introductionLogged": true,
+    "relationshipUpdated": true,
+    "campaignAssociated": true,
+    "productInterestRecorded": true,
+    "followUpSet": true,
+    "noDuplicateContact": true,
+    "relationshipHistoryPreserved": true
+  }
+}

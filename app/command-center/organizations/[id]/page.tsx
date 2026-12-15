@@ -6,10 +6,9 @@ import { requireCommandCenterUser } from "@/lib/auth/session";
 import {
   createContactOnOrganization,
   createFastLinkedInRelationship,
-  upsertContactProductInterest,
 } from "@/lib/command-center/crm-actions";
 import { suggestedContactDepartments } from "@/lib/crm/departments";
-import { activityTypeLabels, orderedRelationshipStagesForSelect, productInterestStatuses, productInterestStatusLabels } from "@/lib/crm/stages";
+import { activityTypeLabels, orderedRelationshipStagesForSelect, productInterestStatusLabels } from "@/lib/crm/stages";
 import { canEditGrowth } from "@/lib/growth/permissions";
 import { isActiveRelationship, relationshipStageLabels, relationshipStages } from "@/lib/growth/relationships";
 import { formatCalendarDay, formatCentralDateTime } from "@/lib/growth/time";
@@ -150,81 +149,73 @@ export default async function OrganizationDetailPage({
       <section className="mt-7 grid gap-5 xl:grid-cols-[1.4fr_1fr]">
         <div className="space-y-5">
           <section className="rounded-2xl border border-white/8 bg-[#101214] p-6">
-            <h2 className="font-display text-lg text-white">Current personnel</h2>
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <h2 className="font-display text-lg text-white">Current personnel</h2>
+              <p className="text-xs text-[#747976]">Click a name to open the contact workspace. Create with minimal info, enrich later.</p>
+            </div>
             <div className="mt-4 space-y-3">
-              {organization.contacts.map((contact) => (
-                <article key={contact.id} className="rounded-xl border border-white/7 bg-white/[.02] p-4">
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                      <p className="text-sm font-medium text-white">
-                        {contact.name}
-                        {contact.doNotContact ? <span className="ml-2 text-[10px] uppercase tracking-[.12em] text-[#ec7f72]">Do not contact</span> : null}
-                      </p>
-                      <p className="mt-1 text-xs text-[#8f9391]">
-                        {[contact.title, contact.department, contact.seniority !== "UNKNOWN" ? contact.seniority : null]
-                          .filter(Boolean)
-                          .join(" · ") || "Title / department unknown"}
-                      </p>
-                      <p className="mt-1 text-xs text-[#747976]">
-                        {[contact.email, contact.phone, contact.linkedInUrl ? "LinkedIn on file" : null, contact.employmentStatus]
-                          .filter(Boolean)
-                          .join(" · ") || "Contact details incomplete (allowed)"}
-                      </p>
-                    </div>
-                    <div className="text-right text-xs text-[#747976]">
-                      {contact.relationships.length ? (
-                        contact.relationships.map((relationship) => (
-                          <Link key={relationship.id} href={`/command-center/relationships/${relationship.id}`} className="block text-[#b8d4c8]">
-                            {relationshipStageLabels[relationship.stage as keyof typeof relationshipStageLabels] || relationship.stage}
+              {organization.contacts.map((contact) => {
+                const primary = contact.relationships[0];
+                return (
+                  <article key={contact.id} className="rounded-xl border border-white/7 bg-white/[.02] p-4">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-medium text-white">
+                          <Link href={`/command-center/contacts/${contact.id}`} className="hover:text-[#b8d4c8]">
+                            {contact.name}
                           </Link>
-                        ))
-                      ) : (
-                        <span>No relationship yet</span>
-                      )}
+                          {contact.doNotContact ? <span className="ml-2 text-[10px] uppercase tracking-[.12em] text-[#ec7f72]">Do not contact</span> : null}
+                        </p>
+                        <p className="mt-1 text-xs text-[#8f9391]">
+                          {[contact.title, contact.department, contact.seniority !== "UNKNOWN" ? contact.seniority : null]
+                            .filter(Boolean)
+                            .join(" · ") || "Title / department unknown — edit anytime"}
+                        </p>
+                        <p className="mt-1 text-xs text-[#747976]">
+                          {[contact.email, contact.phone, contact.linkedInUrl ? "LinkedIn on file" : null, contact.employmentStatus]
+                            .filter(Boolean)
+                            .join(" · ") || "Contact details incomplete (allowed)"}
+                        </p>
+                      </div>
+                      <div className="text-right text-xs text-[#747976]">
+                        {primary ? (
+                          <Link href={`/command-center/relationships/${primary.id}`} className="block text-[#b8d4c8]">
+                            {relationshipStageLabels[primary.stage as keyof typeof relationshipStageLabels] || primary.stage}
+                          </Link>
+                        ) : (
+                          <span>No relationship yet</span>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                  {contact.productInterests.length > 0 && (
-                    <ul className="mt-3 flex flex-wrap gap-2">
-                      {contact.productInterests.map((interest) => (
-                        <li key={interest.id} className="rounded-full border border-white/10 px-2.5 py-1 text-[10px] text-[#b8bcba]">
-                          {interest.brand.name}: {productInterestStatusLabels[interest.status as keyof typeof productInterestStatusLabels] || interest.status}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                  {editable && !contact.doNotContact && (
-                    <details className="mt-3">
-                      <summary className="cursor-pointer text-xs text-[#8f9391]">Record product interest</summary>
-                      <form action={upsertContactProductInterest.bind(null, contact.id)} className="mt-3 grid gap-3 sm:grid-cols-2">
-                        <Select label="Product / brand" name="brandId" required>
-                          <option value="">Choose…</option>
-                          {brands.map((brand) => (
-                            <option key={brand.id} value={brand.id}>
-                              {brand.name}
-                            </option>
-                          ))}
-                        </Select>
-                        <Select label="Interest status" name="status" defaultValue="INTRODUCED">
-                          {productInterestStatuses.map((status) => (
-                            <option key={status} value={status}>
-                              {productInterestStatusLabels[status]}
-                            </option>
-                          ))}
-                        </Select>
-                        <div className="sm:col-span-2">
-                          <TextArea label="Evidence (required for Interested)" name="evidence" rows={2} placeholder="Do not mark Interested from introduction alone" />
-                        </div>
-                        <div className="sm:col-span-2">
-                          <TextArea label="Notes" name="notes" rows={2} />
-                        </div>
-                        <div>
-                          <SubmitButton>Save interest</SubmitButton>
-                        </div>
-                      </form>
-                    </details>
-                  )}
-                </article>
-              ))}
+                    {contact.productInterests.length > 0 && (
+                      <ul className="mt-3 flex flex-wrap gap-2">
+                        {contact.productInterests.map((interest) => (
+                          <li key={interest.id} className="rounded-full border border-white/10 px-2.5 py-1 text-[10px] text-[#b8bcba]">
+                            {interest.brand.name}: {productInterestStatusLabels[interest.status as keyof typeof productInterestStatusLabels] || interest.status}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <Link href={`/command-center/contacts/${contact.id}`} className="rounded-md border border-white/10 px-2.5 py-1.5 text-[11px] text-[#d4d7d5] hover:border-[#b8d4c8]/40 hover:text-[#b8d4c8]">
+                        View contact
+                      </Link>
+                      <Link href={`/command-center/contacts/${contact.id}?edit=1#edit-contact`} className="rounded-md border border-[#b8d4c8]/30 bg-[#b8d4c8]/8 px-2.5 py-1.5 text-[11px] text-[#b8d4c8]">
+                        Edit contact
+                      </Link>
+                      <Link href={`/command-center/contacts/${contact.id}#log-communication`} className="rounded-md border border-white/10 px-2.5 py-1.5 text-[11px] text-[#d4d7d5] hover:border-[#b8d4c8]/40 hover:text-[#b8d4c8]">
+                        Log communication
+                      </Link>
+                      <Link href={`/command-center/contacts/${contact.id}#relationship`} className="rounded-md border border-white/10 px-2.5 py-1.5 text-[11px] text-[#d4d7d5] hover:border-[#b8d4c8]/40 hover:text-[#b8d4c8]">
+                        Update status / follow-up
+                      </Link>
+                      <Link href={`/command-center/contacts/${contact.id}#product-interest`} className="rounded-md border border-white/10 px-2.5 py-1.5 text-[11px] text-[#d4d7d5] hover:border-[#b8d4c8]/40 hover:text-[#b8d4c8]">
+                        Record product interest
+                      </Link>
+                    </div>
+                  </article>
+                );
+              })}
               {!organization.contacts.length && <p className="text-sm text-[#777b78]">No contacts yet. Add personnel below.</p>}
             </div>
           </section>

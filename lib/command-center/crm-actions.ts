@@ -33,6 +33,21 @@ function orgPath(organizationId: string) {
   return `/command-center/organizations/${organizationId}`;
 }
 
+function contactPath(contactId: string, edit = false) {
+  return edit ? `/command-center/contacts/${contactId}?edit=1` : `/command-center/contacts/${contactId}`;
+}
+
+async function primaryRelationshipForContact(contactId: string, organizationId: string | null) {
+  const existing = await prisma.relationship.findFirst({
+    where: {
+      contactId,
+      ...(organizationId ? { organizationId } : {}),
+    },
+    orderBy: { updatedAt: "desc" },
+  });
+  return existing;
+}
+
 export async function createOrganizationPhaseB(formData: FormData) {
   await runFormAction("/command-center/organizations", async () => {
     const user = await requireEditor();
@@ -148,7 +163,8 @@ export async function createContactOnOrganization(organizationId: string, formDa
     await audit(user.id, "contact.create", "Contact", result.contact!.id, { organizationId });
     revalidatePath(orgPath(organizationId));
     revalidatePath("/command-center/relationships");
-    return { saved: "contact" };
+    revalidatePath(contactPath(result.contact!.id));
+    return { redirectTo: contactPath(result.contact!.id, true), saved: "contact" };
   });
 }
 
@@ -275,7 +291,7 @@ export async function createFastLinkedInRelationship(formData: FormData) {
 export async function updateContactEnrichment(contactId: string, formData: FormData) {
   const contact = await prisma.contact.findUnique({ where: { id: contactId } });
   if (!contact) throw new Error("Contact not found");
-  const returnPath = contact.organizationId ? orgPath(contact.organizationId) : "/command-center/organizations";
+  const returnPath = contactPath(contactId);
 
   await runFormAction(returnPath, async () => {
     const user = await requireEditor();
@@ -337,21 +353,23 @@ export async function updateContactEnrichment(contactId: string, formData: FormD
         preferences: input.preferences,
         doNotContact: input.doNotContact === "on" || input.doNotContact === "true",
         employmentStatus: (input.employmentStatus || contact.employmentStatus) as never,
-        lastVerifiedAt: input.lastVerifiedAt ? new Date(input.lastVerifiedAt) : contact.lastVerifiedAt,
+        lastVerifiedAt: input.lastVerifiedAt ? new Date(input.lastVerifiedAt) : new Date(),
       },
     });
 
     await audit(user.id, "contact.update", "Contact", contactId);
     if (contact.organizationId) revalidatePath(orgPath(contact.organizationId));
     if (nextOrgId) revalidatePath(orgPath(nextOrgId));
+    revalidatePath(contactPath(contactId));
     return { saved: "contact" };
   });
 }
 
 export async function upsertContactProductInterest(contactId: string, formData: FormData) {
   const contact = await prisma.contact.findUnique({ where: { id: contactId } });
-  if (!contact?.organizationId) throw new Error("Contact organization required");
-  await runFormAction(orgPath(contact.organizationId), async () => {
+  if (!contact) throw new Error("Contact not found");
+  const returnPath = contactPath(contactId);
+  await runFormAction(returnPath, async () => {
     const user = await requireEditor();
     if (contact.doNotContact) throw new Error("Contact is marked do-not-contact — product outreach should stop");
     const input = z
@@ -369,8 +387,174 @@ export async function upsertContactProductInterest(contactId: string, formData: 
       });
     await upsertProductInterest(prisma, { contactId, ...input });
     await audit(user.id, "contact.product_interest.upsert", "Contact", contactId, { brandId: input.brandId, status: input.status });
-    revalidatePath(orgPath(contact.organizationId!));
+    if (contact.organizationId) revalidatePath(orgPath(contact.organizationId));
+    revalidatePath(contactPath(contactId));
     return { saved: "product-interest" };
+  });
+}
+
+/** Ensure a relationship exists for the contact, then update stage / next action / follow-up / campaigns. */
+export async function updateContactRelationshipWorkspace(contactId: string, formData: FormData) {
+  await runFormAction(contactPath(contactId), async () => {
+    const user = await requireEditor();
+    const contact = await prisma.contact.findUnique({ where: { id: contactId } });
+    if (!contact?.organizationId) throw new Error("Contact must belong to an organization before relationship updates");
+
+    const input = z
+      .object({
+        stage: text,
+        nextAction: optionalText,
+        nextFollowUpAt: optionalText,
+        relationshipName: optionalText,
+      })
+      .parse({
+        stage: formData.get("stage"),
+        nextAction: formData.get("nextAction"),
+        nextFollowUpAt: formData.get("nextFollowUpAt"),
+        relationshipName: formData.get("relationshipName"),
+      });
+
+    const stage = input.stage;
+    const nextFollowUpAt = parseCentralInput(input.nextFollowUpAt);
+    const nextAction = input.nextAction;
+    if (!isClosedRelationshipStage(stage)) {
+      const gaps = relationshipOperatingGaps({ stage, nextAction, nextFollowUpAt });
+      if (gaps.length) throw new Error(gaps.join(". "));
+    }
+
+    let relationship = await primaryRelationshipForContact(contactId, contact.organizationId);
+    if (!relationship) {
+      relationship = await prisma.relationship.create({
+        data: {
+          name: input.relationshipName || `${contact.name} · outreach`,
+          organizationId: contact.organizationId,
+          contactId,
+          ownerId: user.id,
+          stage: stage as never,
+          nextAction: isClosedRelationshipStage(stage) ? nextAction : nextAction!,
+          nextFollowUpAt: isClosedRelationshipStage(stage) ? nextFollowUpAt : nextFollowUpAt!,
+        },
+      });
+      await audit(user.id, "relationship.create", "Relationship", relationship.id, { contactId, source: "contact-workspace" });
+    } else {
+      await prisma.relationship.update({
+        where: { id: relationship.id },
+        data: {
+          stage: stage as never,
+          nextAction: nextAction ?? relationship.nextAction,
+          nextFollowUpAt: nextFollowUpAt ?? relationship.nextFollowUpAt,
+        },
+      });
+      await audit(user.id, "relationship.stage", "Relationship", relationship.id, { contactId });
+    }
+
+    const campaignIds = ids(formData, "campaignIds");
+    if (campaignIds.length) {
+      await prisma.$transaction(
+        campaignIds.map((campaignId) =>
+          prisma.relationshipCampaign.upsert({
+            where: { relationshipId_campaignId: { relationshipId: relationship!.id, campaignId } },
+            update: {},
+            create: { relationshipId: relationship!.id, campaignId, source: "CONTACT_WORKSPACE" },
+          }),
+        ),
+      );
+    }
+
+    revalidatePath(contactPath(contactId));
+    revalidatePath(orgPath(contact.organizationId));
+    revalidatePath(`/command-center/relationships/${relationship.id}`);
+    return { saved: "relationship" };
+  });
+}
+
+export async function logContactCommunication(contactId: string, formData: FormData) {
+  await runFormAction(contactPath(contactId), async () => {
+    const user = await requireEditor();
+    const contact = await prisma.contact.findUnique({ where: { id: contactId } });
+    if (!contact?.organizationId) throw new Error("Contact must belong to an organization");
+
+    const input = z
+      .object({
+        type: z.enum(["EMAIL", "DM", "CALL", "MEETING", "NOTE", "FOLLOW_UP", "LINKEDIN", "INTRODUCTION", "REFERRAL", "OTHER"]),
+        direction: z.enum(["INBOUND", "OUTBOUND", "INTERNAL"]),
+        summary: z.string().trim().min(1).max(5000),
+        campaignId: optionalText,
+        nextAction: optionalText,
+        nextFollowUpAt: optionalText,
+        stage: optionalText,
+      })
+      .parse({
+        type: formData.get("type"),
+        direction: formData.get("direction") || "OUTBOUND",
+        summary: formData.get("summary"),
+        campaignId: formData.get("campaignId"),
+        nextAction: formData.get("nextAction"),
+        nextFollowUpAt: formData.get("nextFollowUpAt"),
+        stage: formData.get("stage"),
+      });
+
+    if (contact.doNotContact && input.direction === "OUTBOUND" && input.type !== "NOTE") {
+      throw new Error("Contact is marked do-not-contact — outbound outreach is blocked");
+    }
+
+    let relationship = await primaryRelationshipForContact(contactId, contact.organizationId);
+    if (!relationship) {
+      const stage = input.stage || "IDENTIFIED";
+      const nextFollowUpAt = parseCentralInput(input.nextFollowUpAt) ?? new Date(Date.now() + 7 * 86400000);
+      const nextAction = input.nextAction || "Follow up";
+      relationship = await prisma.relationship.create({
+        data: {
+          name: `${contact.name} · outreach`,
+          organizationId: contact.organizationId,
+          contactId,
+          ownerId: user.id,
+          stage: stage as never,
+          nextAction,
+          nextFollowUpAt,
+        },
+      });
+    }
+
+    const occurredAt = new Date();
+    const nextFollowUpAt = parseCentralInput(input.nextFollowUpAt);
+    await prisma.$transaction([
+      prisma.relationshipActivity.create({
+        data: {
+          relationshipId: relationship.id,
+          contactId,
+          campaignId: input.campaignId || null,
+          type: input.type,
+          direction: input.direction,
+          summary: input.summary,
+          occurredAt,
+        },
+      }),
+      prisma.relationship.update({
+        where: { id: relationship.id },
+        data: {
+          lastOutreachAt: input.direction === "OUTBOUND" && input.type !== "NOTE" ? occurredAt : undefined,
+          nextAction: input.nextAction ?? undefined,
+          nextFollowUpAt: nextFollowUpAt ?? undefined,
+          ...(input.stage ? { stage: input.stage as never } : {}),
+        },
+      }),
+      ...(input.campaignId
+        ? [
+            prisma.relationshipCampaign.upsert({
+              where: { relationshipId_campaignId: { relationshipId: relationship.id, campaignId: input.campaignId } },
+              update: {},
+              create: { relationshipId: relationship.id, campaignId: input.campaignId, source: "ACTIVITY" },
+            }),
+          ]
+        : []),
+    ]);
+
+    await audit(user.id, "relationship.activity", "Relationship", relationship.id, { contactId, direction: input.direction });
+    revalidatePath(contactPath(contactId));
+    revalidatePath(orgPath(contact.organizationId));
+    revalidatePath(`/command-center/relationships/${relationship.id}`);
+    return { saved: "activity" };
   });
 }
 
