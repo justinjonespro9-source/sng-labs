@@ -1,0 +1,79 @@
+[
+  {
+    "url": "https://www.snglabs.com/",
+    "status": 200,
+    "final": "https://www.snglabs.com/",
+    "hasProductionBadge": false,
+    "hasLocalBadge": false
+  },
+  {
+    "url": "https://www.snglabs.com/sign-in",
+    "status": 200,
+    "final": "https://www.snglabs.com/sign-in",
+    "hasProductionBadge": false,
+    "hasLocalBadge": false
+  },
+  {
+    "url": "https://www.snglabs.com/command-center",
+    "status": 200,
+    "final": "https://www.snglabs.com/sign-in?callbackUrl=https%3A%2F%2Fwww.snglabs.com%2Fcommand-center",
+    "hasProductionBadge": false,
+    "hasLocalBadge": false
+  },
+  {
+    "url": "https://www.snglabs.com/command-center/organizations",
+    "status": 200,
+    "final": "https://www.snglabs.com/sign-in?callbackUrl=https%3A%2F%2Fwww.snglabs.com%2Fcommand-center%2Forganizations",
+    "hasProductionBadge": false,
+    "hasLocalBadge": false
+  },
+  {
+    "url": "https://www.snglabs.com/command-center/contacts",
+    "status": 200,
+    "final": "https://www.snglabs.com/sign-in?callbackUrl=https%3A%2F%2Fwww.snglabs.com%2Fcommand-center%2Fcontacts",
+    "hasProductionBadge": false,
+    "hasLocalBadge": false
+  },
+  {
+    "url": "https://www.snglabs.com/command-center/campaigns",
+    "status": 200,
+    "final": "https://www.snglabs.com/sign-in?callbackUrl=https%3A%2F%2Fwww.snglabs.com%2Fcommand-center%2Fcampaigns",
+    "hasProductionBadge": false,
+    "hasLocalBadge": false
+  },
+  {
+    "url": "https://www.snglabs.com/command-center/relationships",
+    "status": 200,
+    "final": "https://www.snglabs.com/sign-in?callbackUrl=https%3A%2F%2Fwww.snglabs.com%2Fcommand-center%2Frelationships",
+    "hasProductionBadge": false,
+    "hasLocalBadge": false
+  },
+  {
+    "url": "https://www.snglabs.com/command-center/markets",
+    "status": 200,
+    "final": "https://www.snglabs.com/sign-in?callbackUrl=https%3A%2F%2Fwww.snglabs.com%2Fcommand-center%2Fmarkets",
+    "hasProductionBadge": false,
+    "hasLocalBadge": false
+  },
+  {
+    "url": "https://www.snglabs.com/command-center/scorecards",
+    "status": 200,
+    "final": "https://www.snglabs.com/sign-in?callbackUrl=https%3A%2F%2Fwww.snglabs.com%2Fcommand-center%2Fscorecards",
+    "hasProductionBadge": false,
+    "hasLocalBadge": false
+  },
+  {
+    "url": "https://www.snglabs.com/command-center/ai-lab",
+    "status": 200,
+    "final": "https://www.snglabs.com/sign-in?callbackUrl=https%3A%2F%2Fwww.snglabs.com%2Fcommand-center%2Fai-lab",
+    "hasProductionBadge": false,
+    "hasLocalBadge": false
+  },
+  {
+    "url": "https://www.snglabs.com/command-center/social-accounts",
+    "status": 200,
+    "final": "https://www.snglabs.com/sign-in?callbackUrl=https%3A%2F%2Fwww.snglabs.com%2Fcommand-center%2Fsocial-accounts",
+    "hasProductionBadge": false,
+    "hasLocalBadge": false
+  }
+]

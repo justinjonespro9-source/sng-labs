@@ -1,0 +1,50 @@
+{
+  "capturedAt": "2026-12-15T23:18:27.105Z",
+  "endpointId": "ep-snowy-star-awqzs6ol",
+  "campaigns": 12,
+  "organizations": 198,
+  "contacts": 0,
+  "relationships": 0,
+  "relationshipActivities": 0,
+  "opportunities": 3,
+  "brands": 7,
+  "users": 1,
+  "activations": 1,
+  "teams": 199,
+  "markets": 60,
+  "socialAccounts": 0,
+  "metricDefinitions": 0,
+  "activeFoundationTeams": 185,
+  "futureExpansionFoundationTeams": 5,
+  "teamOrgs": 190,
+  "leagueOrgs": 7,
+  "kfan": 1,
+  "gophersTeams": 2,
+  "ziggyWilf": 0,
+  "directoryLoopDemo": 0,
+  "ownerEditDemo": 0,
+  "phaseBValidator": 0,
+  "publishingEnabledSocial": 0,
+  "contactEmploymentTable": 0,
+  "contactProductInterestTable": 0,
+  "phaseBContactColumns": [
+    {
+      "column_name": "department"
+    },
+    {
+      "column_name": "doNotContact"
+    },
+    {
+      "column_name": "linkedInUrl"
+    },
+    {
+      "column_name": "seniority"
+    }
+  ],
+  "phaseBMigrations": [
+    {
+      "migration_name": "20261215220000_crm_phase_b_personnel_enrichment",
+      "finished_at": "2026-12-15T23:16:46.444Z"
+    }
+  ]
+}

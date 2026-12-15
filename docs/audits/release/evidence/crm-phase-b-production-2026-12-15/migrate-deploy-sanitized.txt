@@ -1,0 +1,16 @@
+Prisma schema loaded from prisma/schema.prisma
+Datasource "db": PostgreSQL database "neondb", schema "public" at "ep-snowy-star-awqzs6ol.c-12.us-east-1.aws.neon.tech"
+
+21 migrations found in prisma/migrations
+
+Applying migration `20261215220000_crm_phase_b_personnel_enrichment`
+
+The following migration(s) have been applied:
+
+migrations/
+  └─ 20261215220000_crm_phase_b_personnel_enrichment/
+    └─ migration.sql
+      
+All migrations have been successfully applied.
+
+npm warn Unknown env config "devdir". This will stop working in the next major version of npm.

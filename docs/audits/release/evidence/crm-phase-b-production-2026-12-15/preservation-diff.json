@@ -1,0 +1,131 @@
+{
+  "allPreserved": true,
+  "rows": [
+    {
+      "metric": "campaigns",
+      "before": 12,
+      "after": 12,
+      "preserved": true
+    },
+    {
+      "metric": "organizations",
+      "before": 198,
+      "after": 198,
+      "preserved": true
+    },
+    {
+      "metric": "contacts",
+      "before": 0,
+      "after": 0,
+      "preserved": true
+    },
+    {
+      "metric": "relationships",
+      "before": 0,
+      "after": 0,
+      "preserved": true
+    },
+    {
+      "metric": "relationshipActivities",
+      "before": 0,
+      "after": 0,
+      "preserved": true
+    },
+    {
+      "metric": "opportunities",
+      "before": 3,
+      "after": 3,
+      "preserved": true
+    },
+    {
+      "metric": "brands",
+      "before": 7,
+      "after": 7,
+      "preserved": true
+    },
+    {
+      "metric": "users",
+      "before": 1,
+      "after": 1,
+      "preserved": true
+    },
+    {
+      "metric": "activations",
+      "before": 1,
+      "after": 1,
+      "preserved": true
+    },
+    {
+      "metric": "teams",
+      "before": 199,
+      "after": 199,
+      "preserved": true
+    },
+    {
+      "metric": "markets",
+      "before": 60,
+      "after": 60,
+      "preserved": true
+    },
+    {
+      "metric": "socialAccounts",
+      "before": 0,
+      "after": 0,
+      "preserved": true
+    },
+    {
+      "metric": "metricDefinitions",
+      "before": 0,
+      "after": 0,
+      "preserved": true
+    },
+    {
+      "metric": "activeFoundationTeams",
+      "before": 185,
+      "after": 185,
+      "preserved": true
+    },
+    {
+      "metric": "futureExpansionFoundationTeams",
+      "before": 5,
+      "after": 5,
+      "preserved": true
+    },
+    {
+      "metric": "teamOrgs",
+      "before": 190,
+      "after": 190,
+      "preserved": true
+    },
+    {
+      "metric": "leagueOrgs",
+      "before": 7,
+      "after": 7,
+      "preserved": true
+    },
+    {
+      "metric": "kfan",
+      "before": 1,
+      "after": 1,
+      "preserved": true
+    },
+    {
+      "metric": "gophersTeams",
+      "before": 2,
+      "after": 2,
+      "preserved": true
+    },
+    {
+      "metric": "ziggyWilf",
+      "before": 0,
+      "after": 0,
+      "preserved": true
+    },
+    {
+      "metric": "publishingEnabledSocial",
+      "before": 0,
+      "after": 0,
+      "preserved": true
+    }
+  ]
+}
