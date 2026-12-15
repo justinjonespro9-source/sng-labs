@@ -4,6 +4,7 @@ import { CheckboxGroup, Field, Select, SubmitButton, TextArea } from "@/componen
 import { FormNotice } from "@/components/command-center/form-notice";
 import { requireCommandCenterUser } from "@/lib/auth/session";
 import { addRelationshipActivity, updateRelationshipStage } from "@/lib/command-center/actions";
+import { listCrmBrandOptions } from "@/lib/command-center/crm-brands";
 import { canEditGrowth } from "@/lib/growth/permissions";
 import { activityTypeLabels, orderedRelationshipStagesForSelect } from "@/lib/crm/stages";
 import { relationshipStageLabels, relationshipStages } from "@/lib/growth/relationships";
@@ -13,7 +14,7 @@ import { prisma } from "@/lib/prisma";
 
 export default async function RelationshipDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ saved?: string; error?: string }> }) {
   const [{ id }, notice, user] = await Promise.all([params, searchParams, requireCommandCenterUser()]);
-  const [item, campaigns, activations, users, brands] = await Promise.all([prisma.relationship.findUnique({ where: { id }, include: { organization: { include: { market: true, teams: true } }, contact: true, owner: true, campaign: true, campaignLinks: { include: { campaign: true } }, relevantBrands: true, activations: true, growthActions: { where: { status: { in: ["OPEN", "IN_PROGRESS", "BLOCKED"] } }, orderBy: { createdAt: "desc" } }, activities: { include: { campaign: true, activation: true }, orderBy: { occurredAt: "desc" } } } }), prisma.campaign.findMany({ where: { status: { in: ["PLANNING", "ACTIVE", "PAUSED"] } }, orderBy: { name: "asc" } }), prisma.campaignActivation.findMany({ where: { status: { in: ["PLANNED", "READY", "ACTIVE"] } }, include: { campaign: true }, orderBy: { name: "asc" } }), prisma.user.findMany({ select: { id: true, name: true, email: true }, orderBy: { email: "asc" } }), prisma.brand.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } })]);
+  const [item, campaigns, activations, users, brands] = await Promise.all([prisma.relationship.findUnique({ where: { id }, include: { organization: { include: { market: true, teams: true } }, contact: true, owner: true, campaign: true, campaignLinks: { include: { campaign: true } }, relevantBrands: true, activations: true, growthActions: { where: { status: { in: ["OPEN", "IN_PROGRESS", "BLOCKED"] } }, orderBy: { createdAt: "desc" } }, activities: { include: { campaign: true, activation: true }, orderBy: { occurredAt: "desc" } } } }), prisma.campaign.findMany({ where: { status: { in: ["PLANNING", "ACTIVE", "PAUSED"] } }, orderBy: { name: "asc" } }), prisma.campaignActivation.findMany({ where: { status: { in: ["PLANNED", "READY", "ACTIVE"] } }, include: { campaign: true }, orderBy: { name: "asc" } }), prisma.user.findMany({ select: { id: true, name: true, email: true }, orderBy: { email: "asc" } }), listCrmBrandOptions(prisma)]);
   if (!item) notFound();
   const editable = canEditGrowth(user.role);
   const linkedCampaigns = new Map(item.campaignLinks.map((link) => [link.campaignId, link.campaign]));

@@ -7,6 +7,7 @@ import { requireCommandCenterUser } from "@/lib/auth/session";
 import { assertContentTransition, canDeleteContent, canDeleteOpportunity, hasSubstantiveContentChange, statusAfterContentEdit, type ContentStatus } from "@/lib/command-center/content-workflow";
 import { mergeActivationContext } from "@/lib/command-center/campaign-workflow";
 import { parseContentModes, parseLines } from "@/lib/command-center/brand-brain";
+import { crmBrandSelectorWhere } from "@/lib/command-center/crm-brands";
 import { prisma } from "@/lib/prisma";
 import { writeSocialAuditEvent } from "@/lib/social-accounts/audit";
 import { assertActiveCampaignContract, changedMaterialFields, isValidDestinationUrl, parseMoneyToMinor, parseNonNegativeInteger, requiresActiveContract, type CampaignContractInput, type MaterialSnapshot } from "@/lib/growth/campaign-contract";
@@ -287,10 +288,10 @@ export async function createContentFromOpportunity(formData: FormData) {
   });
   const [opportunityExists, brand] = await Promise.all([
     prisma.opportunity.findUnique({ where: { id: input.opportunityId }, select: { id: true } }),
-    prisma.brand.findFirst({ where: { id: input.brandId, active: true }, select: { id: true } }),
+    prisma.brand.findFirst({ where: { id: input.brandId, ...crmBrandSelectorWhere }, select: { id: true } }),
   ]);
   if (!opportunityExists) throw new Error("Opportunity not found");
-  if (!brand) throw new Error("Choose an active canonical brand");
+  if (!brand) throw new Error("Choose a canonical portfolio brand");
   const draft = await prisma.$transaction(async (tx) => {
     const angle = await tx.brandAngle.upsert({
       where: { opportunityId_brandId: { opportunityId: input.opportunityId, brandId: input.brandId } },
@@ -335,8 +336,8 @@ export async function updateContentDraft(draftId: string, formData: FormData) {
   await prisma.$transaction(async (tx) => {
     const current = await tx.contentDraft.findUnique({ where: { id: draftId }, include: { brandAngle: true, socialAccount: true, publication: true } });
     if (!current) throw new Error("Content not found");
-    const brand = await tx.brand.findFirst({ where: { id: input.brandId, active: true }, select: { id: true } });
-    if (!brand) throw new Error("Choose an active canonical brand");
+    const brand = await tx.brand.findFirst({ where: { id: input.brandId, ...crmBrandSelectorWhere }, select: { id: true } });
+    if (!brand) throw new Error("Choose a canonical portfolio brand");
     if (input.socialAccountId) {
       const account = await tx.socialAccount.findUnique({ where: { id: input.socialAccountId } });
       if (!account || !isSchedulableDestination(account, input.brandId)) throw new Error("Choose a connected or manually verified account owned by the selected brand");

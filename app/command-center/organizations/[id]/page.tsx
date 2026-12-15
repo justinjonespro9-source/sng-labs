@@ -7,6 +7,7 @@ import {
   createContactOnOrganization,
   createFastLinkedInRelationship,
 } from "@/lib/command-center/crm-actions";
+import { listCrmBrandOptions } from "@/lib/command-center/crm-brands";
 import { suggestedContactDepartments } from "@/lib/crm/departments";
 import { activityTypeLabels, orderedRelationshipStagesForSelect, productInterestStatusLabels } from "@/lib/crm/stages";
 import { canEditGrowth } from "@/lib/growth/permissions";
@@ -68,7 +69,7 @@ export default async function OrganizationDetailPage({
         },
       },
     }),
-    prisma.brand.findMany({ where: { active: true }, orderBy: { name: "asc" }, select: { id: true, name: true } }),
+    listCrmBrandOptions(prisma),
     prisma.campaign.findMany({
       where: { status: { in: ["PLANNING", "ACTIVE", "PAUSED"] } },
       orderBy: { name: "asc" },

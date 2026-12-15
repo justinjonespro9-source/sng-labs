@@ -2,11 +2,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Field, Select, SubmitButton, TextArea } from "@/components/command-center/form-fields";
 import { createContentFromOpportunity } from "@/lib/command-center/actions";
+import { crmBrandSelectorWhere } from "@/lib/command-center/crm-brands";
 import { prisma } from "@/lib/prisma";
 
 export default async function CreateContentPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [opportunity, brands] = await Promise.all([prisma.opportunity.findUnique({ where: { id }, include: { acceptedRecommendation: { select: { brandId: true } }, markets: true, teams: true, activation: { include: { brands: true } }, campaigns: { include: { campaign: { include: { brands: true } } } }, angles: { select: { brandId: true } } } }), prisma.brand.findMany({ where: { active: true }, include: { socialAccounts: true }, orderBy: { name: "asc" } })]);
+  const [opportunity, brands] = await Promise.all([prisma.opportunity.findUnique({ where: { id }, include: { acceptedRecommendation: { select: { brandId: true } }, markets: true, teams: true, activation: { include: { brands: true } }, campaigns: { include: { campaign: { include: { brands: true } } } }, angles: { select: { brandId: true } } } }), prisma.brand.findMany({ where: crmBrandSelectorWhere, include: { socialAccounts: true }, orderBy: { name: "asc" } })]);
   if (!opportunity) notFound();
   const associatedIds = new Set([opportunity.acceptedRecommendation?.brandId, ...opportunity.angles.map((angle) => angle.brandId), ...opportunity.campaigns.flatMap((link) => link.campaign.brands.map((brand) => brand.id)), ...(opportunity.activation?.brands.map((brand) => brand.id) || [])].filter((brandId): brandId is string => Boolean(brandId)));
   const orderedBrands = [...brands].sort((a, b) => Number(associatedIds.has(b.id)) - Number(associatedIds.has(a.id)) || a.name.localeCompare(b.name));

@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { PageHeader } from "@/components/command-center/page-header";
 import { hasConfiguredBrandBrain } from "@/lib/command-center/brand-brain";
-import { brandSortForSocialDesk, operationalBrandWhere } from "@/lib/command-center/operational-brands";
+import { crmBrandSelectorWhere } from "@/lib/command-center/crm-brands";
+import { brandSortForSocialDesk } from "@/lib/command-center/operational-brands";
 import { prisma } from "@/lib/prisma";
 
 export default async function BrandsPage() {
   const brands = await prisma.brand.findMany({
-    where: operationalBrandWhere,
+    where: crmBrandSelectorWhere,
     include: { socialAccounts: true, teams: true },
   });
   const ordered = [...brands].sort(brandSortForSocialDesk);

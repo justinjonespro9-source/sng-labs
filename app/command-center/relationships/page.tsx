@@ -3,6 +3,7 @@ import { CheckboxGroup, Field, Select, SubmitButton, TextArea } from "@/componen
 import { FormNotice } from "@/components/command-center/form-notice";
 import { PageHeader } from "@/components/command-center/page-header";
 import { createOrganization, createRelationship } from "@/lib/command-center/actions";
+import { listCrmBrandOptions } from "@/lib/command-center/crm-brands";
 import { requireCommandCenterUser } from "@/lib/auth/session";
 import { canEditGrowth } from "@/lib/growth/permissions";
 import { loadRelationshipViews } from "@/lib/growth/relationship-read";
@@ -22,7 +23,7 @@ export default async function RelationshipsPage({ searchParams }: { searchParams
     ...(filters.owner ? { ownerId: filters.owner } : {}),
     ...(filters.brand ? { relevantBrands: { some: { id: filters.brand } } } : {}),
   };
-  const [{ rows: relationships, views }, organizations, markets, brands, campaigns, users] = await Promise.all([loadRelationshipViews(where), prisma.organization.findMany({ orderBy: { name: "asc" } }), prisma.market.findMany({ orderBy: { name: "asc" } }), prisma.brand.findMany({ orderBy: { name: "asc" } }), prisma.campaign.findMany({ where: { status: { in: ["PLANNING", "ACTIVE", "PAUSED"] } }, orderBy: { name: "asc" }, select: { id: true, name: true } }), prisma.user.findMany({ select: { id: true, name: true, email: true }, orderBy: { email: "asc" } })]);
+  const [{ rows: relationships, views }, organizations, markets, brands, campaigns, users] = await Promise.all([loadRelationshipViews(where), prisma.organization.findMany({ orderBy: { name: "asc" } }), prisma.market.findMany({ orderBy: { name: "asc" } }), listCrmBrandOptions(prisma), prisma.campaign.findMany({ where: { status: { in: ["PLANNING", "ACTIVE", "PAUSED"] } }, orderBy: { name: "asc" }, select: { id: true, name: true } }), prisma.user.findMany({ select: { id: true, name: true, email: true }, orderBy: { email: "asc" } })]);
   const view = filters.view === "pipeline" ? null : isRelationshipViewKey(filters.view) ? filters.view : (views.overdue.length > 0 ? "overdue" : null);
   const query = (next: Record<string, string | undefined>) => {
     const params = new URLSearchParams(Object.entries({ campaign: filters.campaign, owner: filters.owner, brand: filters.brand, view: filters.view, ...next }).filter((entry): entry is [string, string] => Boolean(entry[1])));

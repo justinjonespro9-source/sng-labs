@@ -3,6 +3,7 @@ import { Field, Select, SubmitButton, TextArea } from "@/components/command-cent
 import { FormNotice } from "@/components/command-center/form-notice";
 import { PageHeader } from "@/components/command-center/page-header";
 import { requireCommandCenterUser } from "@/lib/auth/session";
+import { crmBrandSelectorWhere } from "@/lib/command-center/crm-brands";
 import { growthActionStatusLabels, growthActionStatuses } from "@/lib/growth/actions-rules";
 import { growthStageLabels, reviewState, type ReviewState } from "@/lib/growth/briefs";
 import { canAllocatePortfolio, canEditGrowth } from "@/lib/growth/permissions";
@@ -18,7 +19,7 @@ export default async function GrowthPage({ searchParams }: { searchParams: Promi
   const [notice, user] = await Promise.all([searchParams, requireCommandCenterUser()]);
   const now = new Date();
   const [brands, actions, users, campaigns, relationships] = await Promise.all([
-    prisma.brand.findMany({ where: { active: true }, include: { portfolioPriorities: { where: { status: "CURRENT" }, include: { decidedBy: true } }, growthBriefs: { where: { status: { in: ["CURRENT", "DRAFT"] } }, orderBy: { revision: "desc" } } }, orderBy: [{ kind: "asc" }, { name: "asc" }] }),
+    prisma.brand.findMany({ where: crmBrandSelectorWhere, include: { portfolioPriorities: { where: { status: "CURRENT" }, include: { decidedBy: true } }, growthBriefs: { where: { status: { in: ["CURRENT", "DRAFT"] } }, orderBy: { revision: "desc" } } }, orderBy: [{ kind: "asc" }, { name: "asc" }] }),
     prisma.growthAction.findMany({ where: { status: { in: ["OPEN", "IN_PROGRESS", "BLOCKED"] } }, include: { owner: true, brand: true, campaign: true, relationship: { include: { organization: true } } }, orderBy: [{ operatorPriority: { sort: "asc", nulls: "last" } }, { dueAt: { sort: "asc", nulls: "last" } }, { createdAt: "asc" }] }),
     prisma.user.findMany({ where: { role: { in: ["OWNER", "ADMIN", "EDITOR"] } }, select: { id: true, name: true, email: true }, orderBy: { email: "asc" } }),
     prisma.campaign.findMany({ where: { status: { in: ["PLANNING", "ACTIVE", "PAUSED"] } }, select: { id: true, name: true }, orderBy: { name: "asc" } }),

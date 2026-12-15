@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Field, Select, SubmitButton, TextArea } from "@/components/command-center/form-fields";
 import { FormNotice } from "@/components/command-center/form-notice";
 import { requireCommandCenterUser } from "@/lib/auth/session";
+import { listCrmBrandOptions } from "@/lib/command-center/crm-brands";
 import { exclusiveEndToInclusive, formatMetricValue, funnelStages, metricAggregations, metricUnits } from "@/lib/growth/measurements";
 import { canEditGrowth } from "@/lib/growth/permissions";
 import { loadTargetProgress } from "@/lib/growth/scorecard";
@@ -34,7 +35,7 @@ export default async function ScorecardsPage({ searchParams }: { searchParams: P
   const now = new Date();
   const editable = canEditGrowth(user.role);
   const [brands, definitions, measurements, campaigns, progress, correcting] = await Promise.all([
-    prisma.brand.findMany({ where: { active: true }, orderBy: { name: "asc" }, select: { id: true, name: true } }),
+    listCrmBrandOptions(prisma),
     prisma.growthMetricDefinition.findMany({ where: { brandId: brandFilter }, include: { brand: { select: { name: true } }, supersededBy: { select: { id: true } } }, orderBy: [{ brandId: "asc" }, { key: "asc" }, { version: "desc" }] }),
     prisma.growthMeasurement.findMany({ where: { brandId: brandFilter }, include: { definition: { select: { key: true, label: true, version: true, unit: true, freshnessDays: true } }, brand: { select: { name: true } }, campaign: { select: { name: true } }, activation: { select: { name: true } }, enteredBy: { select: { name: true, email: true } }, reviewedBy: { select: { name: true, email: true } }, supersededBy: { select: { id: true } } }, orderBy: [{ asOfAt: "desc" }, { createdAt: "desc" }], take: 60 }),
     prisma.campaign.findMany({ where: { status: { in: ["ACTIVE", "PLANNING", "PAUSED", "COMPLETE"] }, ...(brandFilter ? { brands: { some: { id: brandFilter } } } : {}) }, orderBy: { name: "asc" }, select: { id: true, name: true, activations: { select: { id: true, name: true }, orderBy: { name: "asc" } } } }),

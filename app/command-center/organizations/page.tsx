@@ -4,6 +4,7 @@ import { FormNotice } from "@/components/command-center/form-notice";
 import { PageHeader } from "@/components/command-center/page-header";
 import { requireCommandCenterUser } from "@/lib/auth/session";
 import { createFastLinkedInRelationship, createOrganizationPhaseB, redirectToOrganization } from "@/lib/command-center/crm-actions";
+import { listCrmBrandOptions } from "@/lib/command-center/crm-brands";
 import { suggestedContactDepartments } from "@/lib/crm/departments";
 import { orderedRelationshipStagesForSelect, phaseBRelationshipStages } from "@/lib/crm/stages";
 import { canEditGrowth } from "@/lib/growth/permissions";
@@ -44,7 +45,7 @@ export default async function OrganizationsPage({
       take: 500,
     }),
     prisma.market.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }),
-    prisma.brand.findMany({ where: { active: true }, orderBy: { name: "asc" }, select: { id: true, name: true } }),
+    listCrmBrandOptions(prisma),
     prisma.campaign.findMany({
       where: { status: { in: ["PLANNING", "ACTIVE", "PAUSED"] } },
       orderBy: { name: "asc" },
