@@ -1,0 +1,24 @@
+{
+  "ok": true,
+  "contactId": "cmxpbcs950001kuiqj0lsewt5",
+  "relationshipId": "cmxpbcsbe0005kuiqov0sg2zv",
+  "organizationId": "cmxp78m0100lkkubdy5dzys9g",
+  "assertions": {
+    "sameContactIdAcrossCreateEditDirectoryProfile": true,
+    "directoryShowsOrgAndStage": true,
+    "relationshipPreserved": true,
+    "activityOnSameContact": true,
+    "campaignAssociated": true,
+    "productInterestOnSameContact": true,
+    "followUpScheduled": true,
+    "noDuplicateContact": true,
+    "paths": {
+      "organization": "/command-center/organizations/cmxp78m0100lkkubdy5dzys9g",
+      "contactProfile": "/command-center/contacts/cmxpbcs950001kuiqj0lsewt5",
+      "contactsDirectory": "/command-center/contacts?q=Directory%20Loop%20Demo%201797376153773"
+    }
+  },
+  "databaseHost": "localhost",
+  "runtime": "local-isolated",
+  "stampedAt": "2026-12-15T23:09:13.972Z"
+}

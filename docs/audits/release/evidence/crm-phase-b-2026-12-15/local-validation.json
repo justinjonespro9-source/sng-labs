@@ -1,0 +1,34 @@
+npm warn Unknown env config "devdir". This will stop working in the next major version of npm.
+{
+  "ok": true,
+  "identity": {
+    "host": "localhost",
+    "db": "sng_growth_os_dev",
+    "local": true
+  },
+  "before": {
+    "orgs": 198,
+    "campaigns": 14,
+    "foundationTeams": 190,
+    "contacts": 1,
+    "relationships": 1
+  },
+  "after": {
+    "orgs": 198,
+    "campaigns": 14,
+    "foundationTeams": 190,
+    "contacts": 3,
+    "relationships": 3,
+    "multiPersonnel": 2
+  },
+  "assertions": {
+    "phaseAFoundationIntact": true,
+    "organizationsPreserved": true,
+    "campaignsPreserved": true,
+    "multiplePersonnelOnOrg": true,
+    "relationshipsCreated": true,
+    "productInterestEvidenceRequired": true,
+    "doNotContactHonored": true,
+    "noSilentDuplicateMerge": true
+  }
+}
