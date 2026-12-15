@@ -11,7 +11,21 @@ const googleAuth = getGoogleAuthConfig();
 export const { handlers, auth, signIn, signOut } = NextAuth({
   adapter: PrismaAdapter(prisma),
   session: { strategy: "jwt" },
-  providers: [Google({ clientId: googleAuth.clientId, clientSecret: googleAuth.clientSecret })],
+  providers: [
+    Google({
+      clientId: googleAuth.clientId,
+      clientSecret: googleAuth.clientSecret,
+      // Force the Google account chooser so a logged-in personal Gmail (e.g. Slice Won)
+      // is not silently reused when the operator needs admin@snglabs.com.
+      authorization: {
+        params: {
+          prompt: "select_account",
+        },
+      },
+    }),
+  ],
+  // Auth.js derives callback URLs from the request host unless AUTH_URL is set.
+  // Local Phase 1A review expects AUTH_URL=http://localhost:3001.
   pages: { signIn: "/sign-in" },
   callbacks: {
     signIn({ account, profile, user }) {

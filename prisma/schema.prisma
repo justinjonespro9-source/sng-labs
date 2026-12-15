@@ -127,6 +127,8 @@ enum ConnectionStatus {
   NOT_CONNECTED
   CONNECTED
   NEEDS_ATTENTION
+  REAUTHORIZATION_REQUIRED
+  CONNECTION_ERROR
   DISABLED
 }
 
@@ -134,6 +136,30 @@ enum PublishingMode {
   MANUAL
   ASSISTED
   SELECTIVE_AUTOPILOT
+}
+
+enum SocialAccountExistenceStatus {
+  NEEDS_CREATION
+  EXISTING
+  ARCHIVED
+}
+
+enum SocialDeskPriority {
+  PRIORITY
+  DEFERRED
+}
+
+enum IntendedPublishingMethod {
+  MANUAL
+  EXTERNAL_PROVIDER
+  DISCORD_WEBHOOK
+}
+
+enum PublishingProviderTarget {
+  NONE
+  BUFFER
+  PUBLER
+  DISCORD_WEBHOOK
 }
 
 enum OpportunityStatus {
@@ -243,7 +269,16 @@ enum OrganizationType {
   PARTNER
   AGENCY
   INVESTOR
+  LEAGUE
   OTHER
+}
+
+/// Sports franchise / CRM shell lifecycle. College and non-pro rows may remain unset.
+enum FranchiseLifecycleStatus {
+  ACTIVE
+  FUTURE_EXPANSION
+  INACTIVE
+  HISTORICAL
 }
 
 enum RelationshipStage {
@@ -491,6 +526,34 @@ enum GrowthRecordStatus {
   ARCHIVED
 }
 
+/// Owner-verified product readiness for marketing claims. Never inferred from a website URL alone.
+enum ProductReadiness {
+  CONCEPT
+  DEVELOPMENT
+  PUBLIC_DEMO
+  PRE_LAUNCH
+  PUBLIC
+  GA
+}
+
+enum BrandBrainReviewDecision {
+  PENDING
+  KEEP
+  UPDATE
+  REMOVE
+  UNKNOWN
+  APPROVED_FOR_WRITE
+  APPLIED
+  REJECTED
+}
+
+enum GenerationUsageSource {
+  PROVIDER
+  ESTIMATED
+  UNKNOWN
+  MOCK
+}
+
 enum PortfolioAllocation {
   PRIMARY_PUSH
   ACTIVE_TEST
@@ -589,6 +652,10 @@ model User {
   ownedGrowthActions      GrowthAction[]              @relation("GrowthActionOwner")
   createdGrowthActions    GrowthAction[]              @relation("GrowthActionCreatedBy")
   recordedPublications    Publication[]               @relation("PublicationRecordedBy")
+  createdProductRealities BrandProductReality[]       @relation("ProductRealityCreatedBy")
+  approvedProductRealities BrandProductReality[]      @relation("ProductRealityApprovedBy")
+  brandBrainFieldReviews  BrandBrainFieldReview[]     @relation("BrandBrainFieldReviewUpdatedBy")
+  appliedBrandBrainFieldReviews BrandBrainFieldReview[] @relation("BrandBrainFieldReviewAppliedBy")
   createdAt               DateTime                    @default(now())
   updatedAt               DateTime                    @updatedAt
 }
@@ -661,6 +728,8 @@ model Brand {
   visualDirection            String
   defaultCadenceNotes        String
   active                     Boolean                     @default(true)
+  /// Social Desk portfolio priority. Deferred brands stay in inventory but are excluded from default AI generation and publishing enablement.
+  socialDeskPriority         SocialDeskPriority          @default(PRIORITY)
   socialAccounts             SocialAccount[]
   angles                     BrandAngle[]
   metricSnapshots            MetricSnapshot[]
@@ -679,6 +748,8 @@ model Brand {
   metricDefinitions          GrowthMetricDefinition[]
   growthMeasurements         GrowthMeasurement[]
   growthActions              GrowthAction[]
+  productRealities           BrandProductReality[]
+  brainFieldReviews          BrandBrainFieldReview[]
   createdAt                  DateTime                    @default(now())
   updatedAt                  DateTime                    @updatedAt
 }
@@ -695,22 +766,27 @@ model Sport {
 }
 
 model League {
-  id                 String                   @id @default(cuid())
-  sportId            String
-  key                String                   @unique
-  code               String                   @unique
-  name               String
-  subdivision        String?
-  active             Boolean                  @default(true)
-  sport              Sport                    @relation(fields: [sportId], references: [id], onDelete: Restrict)
-  seasons            SportsSeason[]
-  teams              Team[]
-  events             GrowthEvent[]
-  ingestionRuns      SportsIngestionRun[]
-  externalIdentities LeagueExternalIdentity[]
-  relevancePolicies  BrandSportsRelevance[]
-  createdAt          DateTime                 @default(now())
-  updatedAt          DateTime                 @updatedAt
+  id                     String                     @id @default(cuid())
+  sportId                String
+  key                    String                     @unique
+  code                   String                     @unique
+  name                   String
+  subdivision            String?
+  websiteUrl             String?
+  active                 Boolean                    @default(true)
+  foundationVersion      String?
+  foundationSource       String?
+  foundationVerifiedAt   DateTime?
+  sport                  Sport                      @relation(fields: [sportId], references: [id], onDelete: Restrict)
+  seasons                SportsSeason[]
+  teams                  Team[]
+  events                 GrowthEvent[]
+  ingestionRuns          SportsIngestionRun[]
+  externalIdentities     LeagueExternalIdentity[]
+  relevancePolicies      BrandSportsRelevance[]
+  primaryOrganization    Organization?              @relation("OrganizationPrimaryLeague")
+  createdAt              DateTime                   @default(now())
+  updatedAt              DateTime                   @updatedAt
 
   @@index([sportId, active])
 }
@@ -736,21 +812,32 @@ model SocialAccount {
   id                             String                              @id @default(cuid())
   brandId                        String
   platform                       SocialPlatform
+  /// Stable seed key `${brandKey}:${platform}` for inventory rows. Null for ad-hoc operator-added destinations.
+  inventorySlotKey               String?                             @unique
   externalAccountId              String?
   accountType                    SocialAccountType                   @default(UNKNOWN)
   lifecycleStatus                SocialAccountLifecycleStatus        @default(KNOWN)
+  existenceStatus                SocialAccountExistenceStatus        @default(EXISTING)
   handle                         String?
   displayName                    String?
   profileUrl                     String?
+  /// Non-secret reference only (e.g. "ops shared mailbox label"). Never store passwords.
+  ownershipEmailRef              String?
   ownershipNotes                 String?                             @db.Text
+  inventoryNotes                 String?                             @db.Text
   metadataVerifiedAt             DateTime?
   lastSuccessfulApiInteractionAt DateTime?
+  lastSuccessfulPublicationAt    DateTime?
   publishingEnabled              Boolean                             @default(false)
   analyticsEnabled               Boolean                             @default(false)
   communityEnabled               Boolean                             @default(false)
   isDefaultForPlatform           Boolean                             @default(false)
   connectionStatus               ConnectionStatus                    @default(NOT_CONNECTED)
   publishingMode                 PublishingMode                      @default(MANUAL)
+  intendedPublishingMethod       IntendedPublishingMethod            @default(MANUAL)
+  /// Future provider mapping only. Does not imply a live connection.
+  publisherProvider              PublishingProviderTarget            @default(NONE)
+  publisherExternalId            String?
   cadenceRules                   Json?
   platformRules                  Json?
   autopilotAllowed               Boolean                             @default(false)
@@ -769,6 +856,8 @@ model SocialAccount {
   @@unique([platform, externalAccountId])
   @@index([brandId, platform, lifecycleStatus])
   @@index([platform, connectionStatus])
+  @@index([existenceStatus, publisherProvider])
+  @@index([brandId, existenceStatus])
 }
 
 model SocialPlatformApplication {
@@ -1167,46 +1256,55 @@ model Market {
 }
 
 model Team {
-  id                   String                   @id @default(cuid())
-  key                  String                   @unique
-  name                 String
-  marketId             String
-  sport                String
-  league               String
-  leagueId             String?
-  subdivision          String?
-  abbreviation         String?
-  externalSource       String?
-  externalId           String?
-  venueName            String?
-  homeVenueId          String?
-  websiteUrl           String?
-  notes                String?
-  active               Boolean                  @default(true)
-  market               Market                   @relation(fields: [marketId], references: [id], onDelete: Restrict)
-  canonicalLeague      League?                  @relation(fields: [leagueId], references: [id], onDelete: Restrict)
-  homeVenue            Venue?                   @relation("TeamHomeVenue", fields: [homeVenueId], references: [id], onDelete: SetNull)
-  brands               Brand[]                  @relation("BrandTeams")
-  campaigns            Campaign[]               @relation("TeamCampaigns")
-  organizations        Organization[]           @relation("OrganizationTeams")
-  opportunities        Opportunity[]            @relation("TeamOpportunities")
-  events               GrowthEvent[]            @relation("TeamEvents")
-  homeEvents           GrowthEvent[]            @relation("GrowthEventHomeTeam")
-  awayEvents           GrowthEvent[]            @relation("GrowthEventAwayTeam")
-  activations          CampaignActivation[]
-  rosterMemberships    SeasonRosterMembership[]
-  teamDefense          TeamDefense?
-  nflDefenseEventStats NflDefenseEventStat[]
-  externalIdentities   TeamExternalIdentity[]
-  relevancePolicies    BrandSportsRelevance[]
-  createdAt            DateTime                 @default(now())
-  updatedAt            DateTime                 @updatedAt
+  id                     String                     @id @default(cuid())
+  key                    String                     @unique
+  /// Stable franchise identity across renames/relocations. Prefer over display name.
+  franchiseKey           String?
+  name                   String
+  marketId               String
+  sport                  String
+  league                 String
+  leagueId               String?
+  subdivision            String?
+  abbreviation           String?
+  externalSource         String?
+  externalId             String?
+  venueName              String?
+  homeVenueId            String?
+  websiteUrl             String?
+  notes                  String?
+  active                 Boolean                    @default(true)
+  lifecycleStatus        FranchiseLifecycleStatus   @default(ACTIVE)
+  foundationVersion      String?
+  foundationSource       String?
+  foundationVerifiedAt   DateTime?
+  market                 Market                     @relation(fields: [marketId], references: [id], onDelete: Restrict)
+  canonicalLeague        League?                    @relation(fields: [leagueId], references: [id], onDelete: Restrict)
+  homeVenue              Venue?                     @relation("TeamHomeVenue", fields: [homeVenueId], references: [id], onDelete: SetNull)
+  brands                 Brand[]                    @relation("BrandTeams")
+  campaigns              Campaign[]                 @relation("TeamCampaigns")
+  organizations          Organization[]             @relation("OrganizationTeams")
+  primaryOrganization    Organization?              @relation("OrganizationPrimaryTeam")
+  opportunities          Opportunity[]              @relation("TeamOpportunities")
+  events                 GrowthEvent[]              @relation("TeamEvents")
+  homeEvents             GrowthEvent[]              @relation("GrowthEventHomeTeam")
+  awayEvents             GrowthEvent[]              @relation("GrowthEventAwayTeam")
+  activations            CampaignActivation[]
+  rosterMemberships      SeasonRosterMembership[]
+  teamDefense            TeamDefense?
+  nflDefenseEventStats   NflDefenseEventStat[]
+  externalIdentities     TeamExternalIdentity[]
+  relevancePolicies      BrandSportsRelevance[]
+  createdAt              DateTime                   @default(now())
+  updatedAt              DateTime                   @updatedAt
 
   @@unique([league, abbreviation])
   @@unique([externalSource, externalId])
+  @@unique([leagueId, franchiseKey])
   @@index([marketId, league])
   @@index([homeVenueId])
   @@index([leagueId, active])
+  @@index([lifecycleStatus, league])
 }
 
 model TeamExternalIdentity {
@@ -1409,22 +1507,33 @@ model OpportunityRecommendation {
 }
 
 model Organization {
-  id             String           @id @default(cuid())
-  name           String           @unique
-  type           OrganizationType
-  marketId       String?
-  websiteUrl     String?
-  notes          String?
-  market         Market?          @relation(fields: [marketId], references: [id], onDelete: SetNull)
-  teams          Team[]           @relation("OrganizationTeams")
-  relevantBrands Brand[]          @relation("BrandOrganizations")
-  campaigns      Campaign[]       @relation("CampaignOrganizations")
-  contacts       Contact[]
-  relationships  Relationship[]
-  createdAt      DateTime         @default(now())
-  updatedAt      DateTime         @updatedAt
+  id                     String                     @id @default(cuid())
+  /// Stable CRM key, e.g. org:team:minnesota-vikings or org:league:nfl. Independent of display name.
+  key                    String?                    @unique
+  name                   String                     @unique
+  type                   OrganizationType
+  marketId               String?
+  websiteUrl             String?
+  notes                  String?
+  primaryTeamId          String?                    @unique
+  leagueId               String?                    @unique
+  franchiseLifecycle     FranchiseLifecycleStatus?
+  foundationVersion      String?
+  foundationSource       String?
+  foundationVerifiedAt   DateTime?
+  market                 Market?                    @relation(fields: [marketId], references: [id], onDelete: SetNull)
+  primaryTeam            Team?                      @relation("OrganizationPrimaryTeam", fields: [primaryTeamId], references: [id], onDelete: SetNull)
+  league                 League?                    @relation("OrganizationPrimaryLeague", fields: [leagueId], references: [id], onDelete: SetNull)
+  teams                  Team[]                     @relation("OrganizationTeams")
+  relevantBrands         Brand[]                    @relation("BrandOrganizations")
+  campaigns              Campaign[]                 @relation("CampaignOrganizations")
+  contacts               Contact[]
+  relationships          Relationship[]
+  createdAt              DateTime                   @default(now())
+  updatedAt              DateTime                   @updatedAt
 
   @@index([marketId, type])
+  @@index([type, franchiseLifecycle])
 }
 
 model Contact {
@@ -2098,6 +2207,11 @@ model GenerationRun {
   structuredOutput     Json?
   status               GenerationRunStatus       @default(PENDING)
   errorMessage         String?                   @db.Text
+  inputTokens          Int?
+  outputTokens         Int?
+  totalTokens          Int?
+  estimatedCostUsd     Decimal?                  @db.Decimal(12, 6)
+  usageSource          GenerationUsageSource?
   createdBy            User?                     @relation(fields: [createdById], references: [id], onDelete: SetNull)
   brand                Brand?                    @relation(fields: [brandId], references: [id], onDelete: SetNull)
   campaign             Campaign?                 @relation(fields: [campaignId], references: [id], onDelete: SetNull)
@@ -2318,4 +2432,66 @@ model GrowthAction {
 
   @@index([status, operatorPriority, dueAt])
   @@index([ownerId, status])
+}
+
+/// Revision-controlled verified product reality for marketing claims. DRAFT is never treated as verified fact in generation.
+model BrandProductReality {
+  id                          String             @id @default(cuid())
+  brandId                     String
+  revision                    Int
+  status                      GrowthRecordStatus @default(DRAFT)
+  readiness                   ProductReadiness   @default(DEVELOPMENT)
+  verifiedCapabilities        String[]           @default([])
+  knownLimitations            String[]           @default([])
+  proposedFutureCapabilities  String[]           @default([])
+  unverifiedClaims            String[]           @default([])
+  publicParticipationAvailable Boolean           @default(false)
+  publicParticipationNotes    String?            @db.Text
+  /// JSON array of { url, label, purpose, verifiedAt }
+  verifiedDestinations        Json?
+  approvedCtas                String[]           @default([])
+  trustedDataSources          String[]           @default([])
+  verifiedAt                  DateTime?
+  evidence                    Json?
+  notes                       String?            @db.Text
+  createdById                 String?
+  approvedById                String?
+  approvedAt                  DateTime?
+  supersedesId                String?            @unique
+  brand                       Brand              @relation(fields: [brandId], references: [id], onDelete: Cascade)
+  createdBy                   User?              @relation("ProductRealityCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  approvedBy                  User?              @relation("ProductRealityApprovedBy", fields: [approvedById], references: [id], onDelete: SetNull)
+  supersedes                  BrandProductReality? @relation("ProductRealityLineage", fields: [supersedesId], references: [id], onDelete: Restrict)
+  supersededBy                BrandProductReality? @relation("ProductRealityLineage")
+  createdAt                   DateTime           @default(now())
+  updatedAt                   DateTime           @updatedAt
+
+  @@unique([brandId, revision])
+  @@index([brandId, status])
+  @@index([status, verifiedAt])
+}
+
+/// Field-level Brand Brain V2 owner review decisions. Does not mutate Brand Brain until a separate approved write step.
+model BrandBrainFieldReview {
+  id              String                   @id @default(cuid())
+  brandId         String
+  fieldKey        String
+  existingValue   String?                  @db.Text
+  proposedValue   String?                  @db.Text
+  reason          String?                  @db.Text
+  verificationDependency String?           @db.Text
+  decision        BrandBrainReviewDecision @default(PENDING)
+  /// Set when an explicit owner Apply writes this row onto Brand. Never set by decision alone.
+  appliedAt       DateTime?
+  appliedById     String?
+  appliedBrandVersion Int?
+  updatedById     String?
+  brand           Brand                    @relation(fields: [brandId], references: [id], onDelete: Cascade)
+  updatedBy       User?                    @relation("BrandBrainFieldReviewUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  appliedBy       User?                    @relation("BrandBrainFieldReviewAppliedBy", fields: [appliedById], references: [id], onDelete: SetNull)
+  createdAt       DateTime                 @default(now())
+  updatedAt       DateTime                 @updatedAt
+
+  @@unique([brandId, fieldKey])
+  @@index([brandId, decision])
 }

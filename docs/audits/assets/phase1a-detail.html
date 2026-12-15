@@ -1,0 +1,37 @@
+<!doctype html><html><head><meta charset="utf-8"/><title>Account Detail</title>
+  <style>
+    body{margin:0;font-family:ui-sans-serif,system-ui;background:#080a0b;color:#d4d7d5}
+    .wrap{padding:32px;max-width:1200px;margin:0 auto}
+    h1{font-size:28px;color:#fff;margin:0 0 8px}
+    p.sub{color:#979b98;margin:0 0 24px;font-size:14px}
+    table{width:100%;border-collapse:collapse;font-size:12px}
+    th,td{border-bottom:1px solid rgba(255,255,255,.08);padding:10px 8px;text-align:left;vertical-align:top}
+    th{color:#747976;font-weight:500}
+    .card{border:1px solid rgba(255,255,255,.08);background:#101214;border-radius:16px;padding:20px;margin-bottom:12px}
+    .pill{display:inline-block;border:1px solid rgba(255,255,255,.1);border-radius:999px;padding:4px 8px;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#b8bcba;margin-right:6px}
+    .exist{border:1px solid rgba(135,210,172,.25);color:#87d2ac;border-radius:8px;padding:6px 8px;display:inline-flex;flex-direction:column;gap:4px}
+    .need{border:1px solid rgba(240,189,101,.3);color:#f0bd65;border-radius:8px;padding:6px 8px;display:inline-flex;flex-direction:column;gap:4px}
+    .empty{color:#3f4441}
+    .pri{color:#b8d4c8;font-size:10px;letter-spacing:.12em;text-transform:uppercase}
+    .def{color:#f0bd65;font-size:10px;letter-spacing:.12em;text-transform:uppercase}
+    .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+    .stat{background:#101214;border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:16px}
+    .stat b{display:block;color:#fff;font-size:22px;margin-top:8px}
+    label{font-size:10px;color:#747976;letter-spacing:.14em;text-transform:uppercase}
+  </style></head><body><div class="wrap">
+  <p style="color:#b8d4c8;font-size:11px;letter-spacing:.2em;text-transform:uppercase">Social Accounts</p>
+  <h1>ExactStat · DISCORD</h1>
+  <p class="sub">Detail editor fields (snapshot). Secrets are not stored on this record.</p>
+  <div class="stats">
+    <div class="stat"><label>Brand priority</label><b style="font-size:16px">PRIORITY</b></div>
+    <div class="stat"><label>Existence</label><b style="font-size:16px">Existing</b></div>
+    <div class="stat"><label>Connection</label><b style="font-size:16px">Not connected</b></div>
+    <div class="stat"><label>Publishing</label><b style="font-size:16px">Disabled</b></div>
+  </div>
+  <div class="card">
+    <div><label>Inventory slot</label><div style="color:#fff;margin-top:6px">exactstat:DISCORD</div></div>
+    <div style="margin-top:14px"><label>Intended publishing method</label><div style="color:#fff;margin-top:6px">DISCORD_WEBHOOK</div></div>
+    <div style="margin-top:14px"><label>Publisher mapping target</label><div style="color:#fff;margin-top:6px">DISCORD_WEBHOOK</div></div>
+    <div style="margin-top:14px"><label>Publisher external ID</label><div style="color:#fff;margin-top:6px">Not set</div></div>
+    <div style="margin-top:14px"><label>Handle / Profile URL</label><div style="color:#fff;margin-top:6px">— / —</div></div>
+  </div></div></body></html>

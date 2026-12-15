@@ -1,0 +1,220 @@
+{
+  "capturedAt": "2026-12-15T21:18:02.832Z",
+  "identity": {
+    "endpointId": "ep-red-boat-awdjiz5k",
+    "database": "neondb",
+    "branch": "phase-a-sports-foundation-2026-12-15",
+    "isProductionHost": false
+  },
+  "before": {
+    "Market": 38,
+    "Team": 52,
+    "Venue": 42,
+    "Sport": 3,
+    "League": 4,
+    "Organization": 1,
+    "Contact": 0,
+    "Relationship": 0,
+    "RelationshipActivity": 0,
+    "Campaign": 12,
+    "CampaignActivation": 1,
+    "Opportunity": 3,
+    "GrowthProgram": 2,
+    "GrowthAction": 0,
+    "SocialAccount": 0,
+    "Brand": 7,
+    "BrandProductReality": null,
+    "BrandGrowthBrief": 0,
+    "BrandBrainFieldReview": null,
+    "CampaignTarget": 0,
+    "GrowthMetricDefinition": 0,
+    "GrowthMeasurement": 0,
+    "User": 1,
+    "AuditEvent": 46
+  },
+  "migrationCount": 16,
+  "migrations": [
+    "20260912193000_command_center_foundation",
+    "20260913123000_growth_command_center_core",
+    "20260914130000_command_center_phase_2",
+    "20260915120000_content_draft_editable_strategy",
+    "20260915180000_campaigns_v2_growth_programs",
+    "20260915190000_brand_brains_v1",
+    "20260916033000_ai_lab_v1",
+    "20260917020000_game_day_engine_v1",
+    "20260919030000_sports_data_hub_v1a",
+    "20260920060000_sports_data_hub_v1c_event_stats",
+    "20260920170000_sports_data_hub_v1c1_participation",
+    "20260923190000_sports_data_hub_v1d_scoring",
+    "20260924150000_sports_intelligence_v2_foundation",
+    "20260924170000_sports_intelligence_v2_team_subdivision",
+    "20260925140000_social_accounts_v1_foundation",
+    "20261001120000_growth_os_v1"
+  ],
+  "campaigns": [
+    {
+      "name": "NFL Stadium Food Rankings",
+      "status": "ACTIVE",
+      "key": "nfl-stadium-food-rankings"
+    },
+    {
+      "name": "Fan Food Awards",
+      "status": "ACTIVE",
+      "key": "fan-food-awards"
+    },
+    {
+      "name": "NFL Game-Day Connections",
+      "status": "ACTIVE",
+      "key": "nfl-game-day-connections"
+    },
+    {
+      "name": "Your Attention Is Worth Something",
+      "status": "ACTIVE",
+      "key": "your-attention-is-worth-something"
+    },
+    {
+      "name": "Prove You Know Ball",
+      "status": "ACTIVE",
+      "key": "prove-you-know-ball"
+    },
+    {
+      "name": "Humans vs Experts vs AI",
+      "status": "ACTIVE",
+      "key": "humans-vs-experts-vs-ai"
+    },
+    {
+      "name": "Expert Challenge",
+      "status": "ACTIVE",
+      "key": "expert-challenge"
+    },
+    {
+      "name": "How Deep Can You Go?",
+      "status": "ACTIVE",
+      "key": "how-deep-can-you-go"
+    },
+    {
+      "name": "Beat the Bots",
+      "status": "ACTIVE",
+      "key": "beat-the-bots"
+    },
+    {
+      "name": "Sunday Position Races",
+      "status": "ACTIVE",
+      "key": "sunday-position-races"
+    },
+    {
+      "name": "The Field Prices Itself",
+      "status": "ACTIVE",
+      "key": "the-field-prices-itself"
+    },
+    {
+      "name": "RankEyeQ Creator Outreach",
+      "status": "PLANNING",
+      "key": null
+    }
+  ],
+  "orgs": [
+    {
+      "name": "KFAN",
+      "type": "MEDIA"
+    }
+  ],
+  "marketKeys": [
+    "akron-ohio",
+    "ann-arbor-michigan",
+    "atlanta",
+    "baltimore",
+    "boston-new-england",
+    "buffalo",
+    "charleston-illinois",
+    "charlotte-carolinas",
+    "chicago",
+    "cincinnati",
+    "cleveland",
+    "dallas-fort-worth",
+    "denver",
+    "detroit",
+    "evanston-illinois",
+    "green-bay-wisconsin",
+    "houston",
+    "indianapolis",
+    "iowa-city-iowa",
+    "jacksonville",
+    "kansas-city",
+    "las-vegas",
+    "los-angeles",
+    "los-angeles-california",
+    "miami-south-florida",
+    "minnesota-twin-cities",
+    "nashville-tennessee",
+    "new-orleans",
+    "new-york-metro",
+    "philadelphia",
+    "phoenix-arizona",
+    "pittsburgh",
+    "san-francisco-bay-area",
+    "seattle",
+    "starkville-mississippi",
+    "tampa-bay",
+    "toronto-ontario",
+    "washington-dc"
+  ],
+  "mnPhiTeams": [
+    {
+      "key": "minnesota-timberwolves",
+      "name": "Minnesota Timberwolves",
+      "league": "NBA"
+    },
+    {
+      "key": "philadelphia-76ers",
+      "name": "Philadelphia 76ers",
+      "league": "NBA"
+    },
+    {
+      "key": "philadelphia-flyers",
+      "name": "Philadelphia Flyers",
+      "league": "NHL"
+    },
+    {
+      "key": "philadelphia-eagles",
+      "name": "Philadelphia Eagles",
+      "league": "NFL"
+    },
+    {
+      "key": "minnesota-united",
+      "name": "Minnesota United",
+      "league": "MLS"
+    },
+    {
+      "key": "minnesota-gophers",
+      "name": "Minnesota Gophers",
+      "league": "NCAA"
+    },
+    {
+      "key": "minnesota-twins",
+      "name": "Minnesota Twins",
+      "league": "MLB"
+    },
+    {
+      "key": "philadelphia-phillies",
+      "name": "Philadelphia Phillies",
+      "league": "MLB"
+    },
+    {
+      "key": "minnesota-wild",
+      "name": "Minnesota Wild",
+      "league": "NHL"
+    },
+    {
+      "key": "minnesota-vikings",
+      "name": "Minnesota Vikings",
+      "league": "NFL"
+    },
+    {
+      "key": "minnesota-golden-gophers-football",
+      "name": "Minnesota Golden Gophers Football",
+      "league": "NCAAF"
+    }
+  ],
+  "proSportsCampaign": null
+}

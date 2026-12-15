@@ -12,7 +12,8 @@ import { writeSocialAuditEvent } from "@/lib/social-accounts/audit";
 import { assertActiveCampaignContract, changedMaterialFields, isValidDestinationUrl, parseMoneyToMinor, parseNonNegativeInteger, requiresActiveContract, type CampaignContractInput, type MaterialSnapshot } from "@/lib/growth/campaign-contract";
 import { runFormAction, runFormStateAction } from "@/lib/growth/form-action";
 import type { FormActionState } from "@/lib/growth/form-state";
-import { isSchedulableDestination } from "@/lib/growth/manual-publication";
+import { isSchedulableDestination, validateProfileUrl } from "@/lib/growth/manual-publication";
+import { relationshipOperatingGaps } from "@/lib/growth/relationships";
 import { calendarDayKey, parseCentralInput } from "@/lib/growth/time";
 
 const text = z.string().trim().min(1).max(500);
@@ -143,13 +144,28 @@ export async function createOrganization(formData: FormData) {
 export async function createRelationship(formData: FormData) {
   await runFormAction("/command-center/relationships", async () => {
     const user = await requireEditor();
-    const input = z.object({ name: text, organizationId: text, contactName: z.string().trim().max(200).optional(), contactTitle: z.string().trim().max(200).optional(), summary: optionalText }).parse({
-      name: formData.get("name"), organizationId: formData.get("organizationId"), contactName: String(formData.get("contactName") ?? ""), contactTitle: String(formData.get("contactTitle") ?? ""), summary: formData.get("summary"),
+    const input = z.object({
+      name: text,
+      organizationId: text,
+      contactName: z.string().trim().max(200).optional(),
+      contactTitle: z.string().trim().max(200).optional(),
+      summary: optionalText,
+      nextAction: z.string().trim().min(1).max(2000),
+    }).parse({
+      name: formData.get("name"),
+      organizationId: formData.get("organizationId"),
+      contactName: String(formData.get("contactName") ?? ""),
+      contactTitle: String(formData.get("contactTitle") ?? ""),
+      summary: formData.get("summary"),
+      nextAction: formData.get("nextAction"),
     });
+    const nextFollowUpAt = parseCentralInput(formData.get("nextFollowUpAt"));
+    if (!nextFollowUpAt) throw new Error("Next follow-up date is required for active relationship stages");
     const contact = input.contactName ? await prisma.contact.create({ data: { name: input.contactName, title: input.contactTitle || null, organizationId: input.organizationId } }) : null;
     const relationship = await prisma.relationship.create({ data: {
       name: input.name, organizationId: input.organizationId, contactId: contact?.id, ownerId: user.id, summary: input.summary,
-      nextFollowUpAt: parseCentralInput(formData.get("nextFollowUpAt")),
+      nextAction: input.nextAction,
+      nextFollowUpAt,
       relevantBrands: { connect: ids(formData, "brandIds").map((id) => ({ id })) },
     } });
     await audit(user.id, "relationship.create", "Relationship", relationship.id);
@@ -429,6 +445,10 @@ export async function updateRelationshipStage(relationshipId: string, formData: 
   await runFormAction(`/command-center/relationships/${relationshipId}`, async () => {
     const user = await requireEditor();
     const stage = z.enum(["PROSPECT", "CONTACTED", "CONVERSATION", "OPPORTUNITY", "PARTNER", "CLOSED", "NOT_PURSUING"]).parse(formData.get("stage"));
+    const current = await prisma.relationship.findUnique({ where: { id: relationshipId }, select: { nextAction: true, nextFollowUpAt: true } });
+    if (!current) throw new Error("Relationship not found");
+    const gaps = relationshipOperatingGaps({ stage, nextAction: current.nextAction, nextFollowUpAt: current.nextFollowUpAt });
+    if (gaps.length) throw new Error(`${gaps.join("; ")}. Set them under Edit operating fields before moving to this BD stage.`);
     await prisma.relationship.update({ where: { id: relationshipId }, data: { stage } });
     await audit(user.id, "relationship.stage", "Relationship", relationshipId);
     revalidatePath("/command-center/relationships");
@@ -497,15 +517,148 @@ export async function updateActivation(activationId: string, formData: FormData)
   redirect(`/command-center/campaigns/${activation.campaignId}/activations/${activationId}`);
 }
 
+/** Inventory only: always disconnected, publishing disabled. Supplying a verification source records manual identity verification (needs a profile URL or handle). */
 export async function createKnownSocialAccount(brandId: string, formData: FormData) {
-  const user = await requireEditor();
+  const returnTo = String(formData.get("returnTo") || "").trim() || `/command-center/brands/${brandId}`;
+  await runFormAction(returnTo, async () => {
+    const user = await requireEditor();
+    await createSocialAccountInventoryRow(user.id, brandId, formData);
+    revalidatePath(returnTo);
+    revalidatePath("/command-center/social-accounts");
+    revalidatePath("/command-center/settings/integrations");
+    revalidatePath("/command-center/queue");
+    const verificationSource = String(formData.get("verificationSource") || "").trim();
+    return { saved: verificationSource ? "verified" : "account" };
+  });
+}
+
+/** Registry "Add destination" form posts brandId in the form body. */
+export async function createSocialAccountFromRegistry(formData: FormData) {
+  const returnTo = String(formData.get("returnTo") || "").trim() || "/command-center/social-accounts?view=list";
+  await runFormAction(returnTo, async () => {
+    const user = await requireEditor();
+    const brandId = z.string().trim().min(1).parse(formData.get("brandId"));
+    await createSocialAccountInventoryRow(user.id, brandId, formData);
+    revalidatePath(returnTo);
+    revalidatePath("/command-center/social-accounts");
+    revalidatePath(`/command-center/brands/${brandId}`);
+    revalidatePath("/command-center/settings/integrations");
+    revalidatePath("/command-center/queue");
+    return { saved: "account" };
+  });
+}
+
+async function createSocialAccountInventoryRow(actorId: string, brandId: string, formData: FormData) {
+  const brand = await prisma.brand.findUnique({ where: { id: brandId }, select: { id: true } });
+  if (!brand) throw new Error("Brand not found");
   const platform = z.enum(["X", "INSTAGRAM", "FACEBOOK", "DISCORD", "LINKEDIN", "TIKTOK", "YOUTUBE", "THREADS", "OTHER"]).parse(formData.get("platform"));
-  const accountType = z.enum(["UNKNOWN", "PROFILE", "PAGE", "PROFESSIONAL_ACCOUNT", "GUILD", "CHANNEL", "WEBHOOK_DESTINATION", "OTHER"]).parse(formData.get("accountType") || "UNKNOWN");
+  const accountType = z.enum(["UNKNOWN", "PROFILE", "PAGE", "PROFESSIONAL_ACCOUNT", "GUILD", "CHANNEL", "WEBHOOK_DESTINATION", "OTHER"]).parse(formData.get("accountType") || (platform === "DISCORD" ? "WEBHOOK_DESTINATION" : "UNKNOWN"));
   const handle = String(formData.get("handle") || "").trim() || null;
   const displayName = String(formData.get("displayName") || "").trim() || null;
-  const profileUrl = String(formData.get("profileUrl") || "").trim() || null;
-  const account = await prisma.socialAccount.create({ data: { brandId, platform, accountType, handle, displayName, profileUrl, lifecycleStatus: "KNOWN", connectionStatus: "NOT_CONNECTED", publishingMode: "MANUAL", publishingEnabled: false, analyticsEnabled: false, communityEnabled: false, autopilotAllowed: false } });
-  await writeSocialAuditEvent(prisma, { actorId: user.id, action: "social_account.inventory.create", entityType: "SocialAccount", entityId: account.id, metadata: { brandId, platform, accountType } });
-  revalidatePath(`/command-center/brands/${brandId}`);
-  revalidatePath("/command-center/settings/integrations");
+  const submittedUrl = String(formData.get("profileUrl") || "").trim();
+  const profileUrl = submittedUrl ? validateProfileUrl(platform, submittedUrl) : null;
+  const verificationSource = String(formData.get("verificationSource") || "").trim() || null;
+  if (verificationSource && !profileUrl && !handle) throw new Error("A verified profile URL or handle is required to record verification");
+  const verifiedAt = verificationSource ? new Date() : null;
+  const existenceStatus = z.enum(["NEEDS_CREATION", "EXISTING", "ARCHIVED"]).parse(formData.get("existenceStatus") || "EXISTING");
+  const intendedPublishingMethod = platform === "DISCORD" ? "DISCORD_WEBHOOK" as const : "EXTERNAL_PROVIDER" as const;
+  const publisherProvider = platform === "DISCORD" ? "DISCORD_WEBHOOK" as const : "BUFFER" as const;
+  const account = await prisma.socialAccount.create({
+    data: {
+      brandId,
+      platform,
+      accountType,
+      handle,
+      displayName,
+      profileUrl,
+      metadataVerifiedAt: verifiedAt,
+      lifecycleStatus: "KNOWN",
+      existenceStatus,
+      connectionStatus: "NOT_CONNECTED",
+      publishingMode: "MANUAL",
+      intendedPublishingMethod,
+      publisherProvider,
+      publishingEnabled: false,
+      analyticsEnabled: false,
+      communityEnabled: false,
+      autopilotAllowed: false,
+    },
+  });
+  await writeSocialAuditEvent(prisma, { actorId, action: "social_account.inventory.create", entityType: "SocialAccount", entityId: account.id, metadata: { brandId, platform, accountType, existenceStatus } });
+  if (verifiedAt) await writeSocialAuditEvent(prisma, { actorId, action: "social_account.identity.verify", entityType: "SocialAccount", entityId: account.id, metadata: { method: "MANUAL", source: verificationSource, verifiedAt: verifiedAt.toISOString(), hasProfileUrl: Boolean(profileUrl), hasHandle: Boolean(handle) } });
+  return account;
+}
+
+/** Registry metadata edit. Never stores secrets. Never simulates provider connection success. Publishing enablement blocked for deferred brands. */
+export async function updateSocialAccountRegistry(accountId: string, formData: FormData) {
+  const returnTo = String(formData.get("returnTo") || "").trim() || `/command-center/social-accounts/${accountId}`;
+  await runFormAction(returnTo, async () => {
+    const user = await requireEditor();
+    const current = await prisma.socialAccount.findUnique({ where: { id: accountId }, include: { brand: { select: { id: true, socialDeskPriority: true } } } });
+    if (!current) throw new Error("Social account not found");
+
+    const platform = current.platform;
+    const handle = String(formData.get("handle") || "").trim() || null;
+    const displayName = String(formData.get("displayName") || "").trim() || null;
+    const submittedUrl = String(formData.get("profileUrl") || "").trim();
+    const profileUrl = submittedUrl ? validateProfileUrl(platform, submittedUrl) : null;
+    const ownershipEmailRef = String(formData.get("ownershipEmailRef") || "").trim() || null;
+    const ownershipNotes = String(formData.get("ownershipNotes") || "").trim() || null;
+    const inventoryNotes = String(formData.get("inventoryNotes") || "").trim() || null;
+    const publisherExternalId = String(formData.get("publisherExternalId") || "").trim() || null;
+    const existenceStatus = z.enum(["NEEDS_CREATION", "EXISTING", "ARCHIVED"]).parse(formData.get("existenceStatus"));
+    const intendedPublishingMethod = z.enum(["MANUAL", "EXTERNAL_PROVIDER", "DISCORD_WEBHOOK"]).parse(formData.get("intendedPublishingMethod"));
+    const publisherProvider = z.enum(["NONE", "BUFFER", "PUBLER", "DISCORD_WEBHOOK"]).parse(formData.get("publisherProvider"));
+    const connectionStatus = z.enum(["NOT_CONNECTED", "CONNECTED", "NEEDS_ATTENTION", "REAUTHORIZATION_REQUIRED", "CONNECTION_ERROR", "DISABLED"]).parse(formData.get("connectionStatus"));
+    const publishingEnabled = String(formData.get("publishingEnabled") || "") === "on" || String(formData.get("publishingEnabled") || "") === "true";
+
+    if (publishingEnabled && current.brand.socialDeskPriority === "DEFERRED") {
+      throw new Error("Deferred brands cannot enable publishing from the Social Desk registry");
+    }
+    if (publishingEnabled && existenceStatus === "NEEDS_CREATION") {
+      throw new Error("Accounts that still need creation cannot enable publishing");
+    }
+    if (publishingEnabled && intendedPublishingMethod !== "MANUAL") {
+      throw new Error("Phase 1 only allows the publishing-enabled flag for Manual destinations. Buffer/Discord live publishing is not authorized yet.");
+    }
+    // Phase 1: refuse to mark CONNECTED via this form — live OAuth/provider connect is unauthorized.
+    if (connectionStatus === "CONNECTED" && current.connectionStatus !== "CONNECTED") {
+      throw new Error("Live connection is not available in Phase 1. Leave connection as Not connected (or use manual publishing records after identity verification).");
+    }
+
+    const nextPublishingEnabled = publishingEnabled && intendedPublishingMethod === "MANUAL";
+
+    await prisma.socialAccount.update({
+      where: { id: accountId },
+      data: {
+        handle,
+        displayName,
+        profileUrl,
+        ownershipEmailRef,
+        ownershipNotes,
+        inventoryNotes,
+        publisherExternalId,
+        existenceStatus,
+        intendedPublishingMethod,
+        publisherProvider,
+        connectionStatus,
+        publishingEnabled: nextPublishingEnabled,
+      },
+    });
+
+    await writeSocialAuditEvent(prisma, {
+      actorId: user.id,
+      action: "social_account.inventory.update",
+      entityType: "SocialAccount",
+      entityId: accountId,
+      metadata: { existenceStatus, intendedPublishingMethod, publisherProvider, publishingEnabled: nextPublishingEnabled, connectionStatus },
+    });
+
+    revalidatePath(returnTo);
+    revalidatePath("/command-center/social-accounts");
+    revalidatePath(`/command-center/brands/${current.brandId}`);
+    revalidatePath("/command-center/settings/integrations");
+    revalidatePath("/command-center/queue");
+    return { saved: "account" };
+  });
 }

@@ -14,7 +14,10 @@ describe("AI Lab provider boundary", () => {
   it("reports missing server configuration without making a provider call", () => {
     delete process.env.OPENAI_API_KEY;
     delete process.env.AI_MODEL;
-    expect(getAiProviderAvailability()).toEqual({ configured: false, provider: "openai", model: null });
+    const availability = getAiProviderAvailability();
+    expect(availability.configured).toBe(false);
+    expect(availability.provider).toBe("openai");
+    expect(availability.model).toBeNull();
   });
 
   it("validates mocked provider output without consuming credits", async () => {

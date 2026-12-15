@@ -1,0 +1,10 @@
+{
+  "branchName": "phase-a-sports-foundation-2026-12-15",
+  "branchId": "br-divine-heart-awit6884",
+  "parent": "main",
+  "identity": {
+    "endpointId": "ep-red-boat-awdjiz5k",
+    "database": "neondb",
+    "isProductionHost": false
+  }
+}

@@ -8,6 +8,7 @@ import type { StrategySnapshot } from "@/lib/ai-lab/strategy";
 import { resolveAiLabSetupDefaults } from "@/lib/ai-lab/setup-defaults";
 import { requireCommandCenterUser } from "@/lib/auth/session";
 import { hasConfiguredBrandBrain } from "@/lib/command-center/brand-brain";
+import { brandSortForSocialDesk, operationalBrandWhere } from "@/lib/command-center/operational-brands";
 import { canEditGrowth } from "@/lib/growth/permissions";
 import { addCentralDays, formatCentralDateTime } from "@/lib/growth/time";
 import { prisma } from "@/lib/prisma";
@@ -18,7 +19,7 @@ export default async function AiLabPage({ searchParams }: { searchParams: Promis
   const [{ run: selectedRunId, brand: defaultBrandId, opportunity: defaultOpportunityId, event: defaultEventId, growthProgram: defaultGrowthProgramId, campaign: defaultCampaignId, activation: defaultActivationId }, user] = await Promise.all([searchParams, requireCommandCenterUser()]);
   const editable = canEditGrowth(user.role);
   const [allBrands, programs, campaigns, activations, events, opportunities, relationships, runs, selectedRun] = await Promise.all([
-    prisma.brand.findMany({ where: { active: true }, orderBy: { name: "asc" } }),
+    prisma.brand.findMany({ where: { active: true, ...operationalBrandWhere }, orderBy: { name: "asc" } }),
     prisma.growthProgram.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }),
     prisma.campaign.findMany({ where: { active: true }, orderBy: { name: "asc" }, select: { id: true, name: true } }),
     prisma.campaignActivation.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }),
@@ -28,7 +29,11 @@ export default async function AiLabPage({ searchParams }: { searchParams: Promis
     prisma.generationRun.findMany({ include: { brand: { select: { name: true } }, content: { select: { id: true } } }, orderBy: { createdAt: "desc" }, take: 20 }),
     selectedRunId ? prisma.generationRun.findUnique({ where: { id: selectedRunId }, include: { brand: { select: { name: true } }, event: { select: { name: true } }, opportunity: { select: { title: true } }, content: { select: { id: true } }, createdBy: { select: { name: true, email: true } } } }) : null,
   ]);
-  const brands = allBrands.filter(hasConfiguredBrandBrain).map(({ id, name }) => ({ id, name }));
+  const brands = [...allBrands]
+    .filter((brand) => hasConfiguredBrandBrain(brand) && brand.socialDeskPriority !== "DEFERRED")
+    .sort(brandSortForSocialDesk)
+    .map(({ id, name }) => ({ id, name }));
+  const deferredConfigured = allBrands.filter((brand) => hasConfiguredBrandBrain(brand) && brand.socialDeskPriority === "DEFERRED").length;
   const provider = getAiProviderAvailability();
   const setupDefaults = resolveAiLabSetupDefaults({ brandId: defaultBrandId, opportunityId: defaultOpportunityId, eventId: defaultEventId, growthProgramId: defaultGrowthProgramId, campaignId: defaultCampaignId, activationId: defaultActivationId, opportunities });
   const parsedOutput = selectedRun?.structuredOutput ? generatedExecutionSchema.safeParse(selectedRun.structuredOutput) : null;
@@ -39,8 +44,8 @@ export default async function AiLabPage({ searchParams }: { searchParams: Promis
   const canCreateDraft = selectedRun?.status === "SUCCEEDED" && selectedRun.recommendation === "CREATE" && selectedRun.opportunityId && !selectedRun.contentId && editable;
 
   return <div><PageHeader title="AI Lab" description="Resolve trusted SNG context, generate one structured marketing execution, and optionally hand a qualified result to the existing Content Queue." />
-    {!provider.configured && <div className="mt-7 rounded-2xl border border-[#f0bd65]/25 bg-[#f0bd65]/5 p-5"><p className="text-sm font-semibold text-[#e2c58f]">Generation is currently unavailable</p><p className="mt-1 text-xs leading-5 text-[#a99a7e]">Configure the server-only OPENAI_API_KEY and AI_MODEL environment variables. The rest of the Command Center remains available.</p></div>}
-    <section className="mt-7 rounded-2xl border border-white/8 bg-[#101214] p-6"><div className="flex items-center justify-between gap-4"><div><p className="text-[10px] uppercase tracking-[.18em] text-[#b8d4c8]">Generation Setup</p><h2 className="mt-2 font-display text-xl text-white">Build a brand-specific execution</h2></div><span className="text-xs text-[#747976]">{brands.length} configured Brands</span></div><AiLabForm brands={brands} programs={programs} campaigns={campaigns} activations={activations} events={events.map((event) => ({ id: event.id, name: `${event.name} · ${formatCentralDateTime(event.startsAt)}`, group: event.canonicalLeague?.code || event.league || "Other events" }))} opportunities={opportunities.map(({ id, title }) => ({ id, name: title }))} relationships={relationships} disabled={!provider.configured || !editable} defaults={setupDefaults} /></section>
+    {!provider.configured && <div className="mt-7 rounded-2xl border border-[#f0bd65]/25 bg-[#f0bd65]/5 p-5"><p className="text-sm font-semibold text-[#e2c58f]">Generation is currently unavailable</p><p className="mt-1 text-xs leading-5 text-[#a99a7e]">{provider.disabledReason || "Configure the server-only OPENAI_API_KEY and AI_MODEL environment variables."} Owner must authorize billable use. Estimated costs (if priced via AI_PRICE_*_PER_1M_USD) are not provider invoices. Limits: max output {provider.limits.maxOutputTokens} tokens · timeout {provider.limits.requestTimeoutMs}ms.</p></div>}
+    <section className="mt-7 rounded-2xl border border-white/8 bg-[#101214] p-6"><div className="flex items-center justify-between gap-4"><div><p className="text-[10px] uppercase tracking-[.18em] text-[#b8d4c8]">Generation Setup</p><h2 className="mt-2 font-display text-xl text-white">Build a brand-specific execution</h2><p className="mt-1 text-xs text-[#747976]">Deferred Social Desk brands stay available in the registry but are hidden from default generation{deferredConfigured ? ` (${deferredConfigured} deferred)` : ""}.</p></div><span className="text-xs text-[#747976]">{brands.length} priority Brands</span></div><AiLabForm brands={brands} programs={programs} campaigns={campaigns} activations={activations} events={events.map((event) => ({ id: event.id, name: `${event.name} · ${formatCentralDateTime(event.startsAt)}`, group: event.canonicalLeague?.code || event.league || "Other events" }))} opportunities={opportunities.map(({ id, title }) => ({ id, name: title }))} relationships={relationships} disabled={!provider.configured || !editable} defaults={setupDefaults} /></section>
 
     {selectedRun && <section className="mt-8 space-y-5">
       <div className="rounded-2xl border border-white/8 bg-[#101214] p-6"><div className="flex flex-wrap items-start justify-between gap-4"><div><p className="text-[10px] uppercase tracking-[.18em] text-[#b8d4c8]">Run Detail</p><h2 className="mt-2 font-display text-2xl text-white">{selectedRun.brand?.name || "Historical run"}</h2><p className="mt-1 text-xs text-[#747976]">{selectedRun.createdAt.toLocaleString()} · {selectedRun.channel.replaceAll("_", " ")}</p></div><span className="rounded-full border border-white/10 px-3 py-1 text-xs text-[#b8bcba]">{selectedRun.status}</span></div>

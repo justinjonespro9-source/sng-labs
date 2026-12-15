@@ -6,24 +6,27 @@ import { prisma } from "@/lib/prisma";
 import { contextCompatibility } from "@/lib/ai-lab/compatibility";
 import { AI_LAB_GENERATION_VERSION, type GenerationInput } from "@/lib/ai-lab/schema";
 import { buildStrategySnapshot } from "@/lib/ai-lab/strategy";
+import { buildProductRealitySnapshot, publicCtaCandidates, verifiedDestinationUrls } from "@/lib/product-reality/snapshot";
 
 const decimal = (value: Prisma.Decimal | null) => (value === null ? null : Number(value));
 const metricSelect = { id: true, key: true, version: true, label: true, unit: true } as const;
 
 async function loadStrategy(brandId: string, campaign: { id: string; offer: string | null; hypothesis: string | null } | null, now: Date) {
-  const [brief, priority, targets, measurements, reviews] = await Promise.all([
+  const [brief, priority, targets, measurements, reviews, productReality] = await Promise.all([
     prisma.brandGrowthBrief.findFirst({ where: { brandId, status: "CURRENT" } }),
     prisma.brandPortfolioPriority.findFirst({ where: { brandId, status: "CURRENT" } }),
     campaign ? prisma.campaignTarget.findMany({ where: { campaignId: campaign.id, brandId }, include: { metricDefinition: { select: metricSelect } }, orderBy: { periodEnd: "asc" } }) : [],
     prisma.growthMeasurement.findMany({ where: { brandId, status: "REVIEWED", supersededBy: { is: null }, campaignId: campaign ? campaign.id : null, asOfAt: { lte: now } }, include: { definition: { select: metricSelect } }, orderBy: [{ asOfAt: "desc" }, { id: "desc" }], take: 8 }),
     campaign ? prisma.campaignReview.findMany({ where: { campaignId: campaign.id }, orderBy: { reviewedAt: "desc" }, take: 3 }) : [],
+    prisma.brandProductReality.findFirst({ where: { brandId, status: "CURRENT" } }),
   ]);
-  return buildStrategySnapshot({
+  const strategy = buildStrategySnapshot({
     now, brief, priority, campaign,
     targets: targets.map((target) => ({ ...target, targetValue: Number(target.targetValue), baselineValue: decimal(target.baselineValue), definition: target.metricDefinition })),
     measurements: measurements.map((row) => ({ ...row, value: decimal(row.value), numerator: decimal(row.numerator), denominator: decimal(row.denominator) })),
     reviews,
   });
+  return { strategy, productReality };
 }
 
 export type ResolvedGenerationContext = Awaited<ReturnType<typeof resolveGenerationContext>>;
@@ -63,6 +66,7 @@ export async function resolveGenerationContext(input: GenerationInput) {
 
   if (!brand) throw new Error("Choose an active canonical Brand");
   if (!hasConfiguredBrandBrain(brand)) throw new Error("The selected Brand Brain is not configured");
+  if (brand.socialDeskPriority === "DEFERRED") throw new Error("Deferred Social Desk brands are excluded from automatic content generation by default");
   if (input.growthProgramId && !selectedProgram) throw new Error("Growth Program not found");
   if (input.campaignId && !selectedCampaign) throw new Error("Campaign not found");
   if (input.activationId && !selectedActivation) throw new Error("Activation not found");
@@ -88,7 +92,35 @@ export async function resolveGenerationContext(input: GenerationInput) {
   });
   if (compatibility.errors.length) throw new Error(compatibility.errors.join("; "));
   const now = new Date();
-  const strategy = await loadStrategy(brand.id, campaign ? { id: campaign.id, offer: campaign.offer, hypothesis: campaign.hypothesis } : null, now);
+  const { strategy, productReality } = await loadStrategy(brand.id, campaign ? { id: campaign.id, offer: campaign.offer, hypothesis: campaign.hypothesis } : null, now);
+  const productRealitySnapshot = buildProductRealitySnapshot(productReality);
+  const briefObjectives = strategy.growthBrief
+    ? {
+        source: "CURRENT_GROWTH_BRIEF" as const,
+        precedence: "CURRENT Growth Brief objectives and marketing motion take precedence over static Brand objectives for campaign direction. They never override factual restrictions, verified product limitations, or affiliation guardrails." as const,
+        primaryMotion: strategy.growthBrief.primaryMotion,
+        offer: strategy.growthBrief.offer,
+        priorityAudience: strategy.growthBrief.priorityAudience,
+        stage: strategy.growthBrief.stage,
+        revision: strategy.growthBrief.revision,
+        id: strategy.growthBrief.id,
+        effectiveAt: strategy.growthBrief.effectiveAt,
+        reviewAt: strategy.growthBrief.reviewAt,
+        approvedAt: strategy.growthBrief.approvedAt,
+      }
+    : {
+        source: "STATIC_BRAND_OBJECTIVES_ONLY" as const,
+        precedence: "No CURRENT Growth Brief. Static Brand objectives are background only and must not be treated as an approved time-bounded campaign strategy." as const,
+        primaryMotion: null,
+        offer: null,
+        priorityAudience: null,
+        stage: null,
+        revision: null,
+        id: null,
+        effectiveAt: null,
+        reviewAt: null,
+        approvedAt: null,
+      };
 
   return {
     generationVersion: AI_LAB_GENERATION_VERSION,
@@ -98,6 +130,7 @@ export async function resolveGenerationContext(input: GenerationInput) {
       structuredContext: "TRUSTED_STRUCTURED_CONTEXT" as const,
       operatorContext: input.operatorContext ? input.operatorContextTrust : undefined,
       absentContext: "Anything not listed below is absent and must not be invented" as const,
+      productRealityRule: "Only CURRENT Product Reality is verified marketing fact. DRAFT Product Reality, unapproved proposals, and raw website URLs do not establish product availability or public CTAs." as const,
     },
     brand: { id: brand.id, key: brand.key, name: brand.name, kind: brand.kind },
     brandBrain: {
@@ -125,6 +158,21 @@ export async function resolveGenerationContext(input: GenerationInput) {
       callToActionRules: brand.callToActionRules,
       visualDirection: brand.visualDirection,
       cadence: brand.defaultCadenceNotes,
+      staticObjectives: brand.objectives,
+      preferredContent: brand.preferredContent,
+      storedUrls: brand.relevantUrls,
+      storedUrlsNote: "Stored Brand URLs are informational only. Public destination CTAs require CURRENT Product Reality verified destinations." as const,
+      preferredContentNote: "Preferred content is soft editorial guidance, not a rigid quota." as const,
+    },
+    objectives: {
+      staticBrandObjectives: brand.objectives,
+      currentGrowthBrief: briefObjectives,
+    },
+    productReality: productRealitySnapshot,
+    publicCtaPolicy: {
+      approvedCtas: publicCtaCandidates(productRealitySnapshot),
+      verifiedDestinationUrls: verifiedDestinationUrls(productRealitySnapshot),
+      rule: "Do not invent public destinations. Do not use stored Brand URLs as live CTAs unless they appear in CURRENT Product Reality verified destinations. Social comment/discussion CTAs are not product participation; join/play/save CTAs require publicParticipationAvailable on CURRENT Product Reality." as const,
     },
     growthProgram: selectedProgram ? { id: selectedProgram.id, name: selectedProgram.name, description: selectedProgram.description, operatingDescription: selectedProgram.operatingDescription, status: selectedProgram.status, brands: selectedProgram.brands } : campaign?.program ? campaign.program : null,
     campaign: campaign ? { id: campaign.id, name: campaign.name, description: campaign.description, objective: campaign.objective, objectiveType: campaign.objectiveType, primaryAudience: campaign.primaryAudience, primaryCta: campaign.primaryCta, coreMessage: campaign.coreMessage, offer: campaign.offer, hypothesis: campaign.hypothesis, destinationUrl: campaign.destinationUrl, executionPlan: campaign.executionPlan, sport: campaign.sport, season: campaign.season, status: campaign.status, startsAt: campaign.startsAt?.toISOString(), endsAt: campaign.endsAt?.toISOString(), brands: campaign.brands, markets: campaign.markets, teams: campaign.teams } : null,
