@@ -1,0 +1,159 @@
+{
+  "capturedAt": "2026-12-15T21:23:20.148Z",
+  "endpointId": "ep-red-boat-awdjiz5k",
+  "after": {
+    "Market": 60,
+    "Team": 199,
+    "TeamActivePro": 185,
+    "TeamFuture": 5,
+    "TeamGophers": 1,
+    "Venue": 155,
+    "Sport": 5,
+    "League": 8,
+    "Organization": 198,
+    "OrgTeam": 190,
+    "OrgLeague": 7,
+    "OrgKfan": 1,
+    "Contact": 0,
+    "Relationship": 0,
+    "RelationshipActivity": 0,
+    "Campaign": 12,
+    "CampaignActivation": 1,
+    "Opportunity": 3,
+    "GrowthProgram": 2,
+    "GrowthAction": 0,
+    "SocialAccount": 0,
+    "Brand": 7,
+    "BrandProductReality": 0,
+    "BrandGrowthBrief": 0,
+    "BrandBrainFieldReview": 0,
+    "CampaignTarget": 0,
+    "User": 1,
+    "AuditEvent": 46
+  },
+  "byLeague": [
+    {
+      "_count": 15,
+      "league": "WNBA",
+      "lifecycleStatus": "ACTIVE"
+    },
+    {
+      "_count": 2,
+      "league": "NWSL",
+      "lifecycleStatus": "FUTURE_EXPANSION"
+    },
+    {
+      "_count": 16,
+      "league": "NWSL",
+      "lifecycleStatus": "ACTIVE"
+    },
+    {
+      "_count": 3,
+      "league": "WNBA",
+      "lifecycleStatus": "FUTURE_EXPANSION"
+    },
+    {
+      "_count": 30,
+      "league": "MLB",
+      "lifecycleStatus": "ACTIVE"
+    },
+    {
+      "_count": 32,
+      "league": "NFL",
+      "lifecycleStatus": "ACTIVE"
+    },
+    {
+      "_count": 30,
+      "league": "MLS",
+      "lifecycleStatus": "ACTIVE"
+    },
+    {
+      "_count": 30,
+      "league": "NBA",
+      "lifecycleStatus": "ACTIVE"
+    },
+    {
+      "_count": 32,
+      "league": "NHL",
+      "lifecycleStatus": "ACTIVE"
+    }
+  ],
+  "sampleOrgs": [
+    {
+      "key": "org:league:nfl",
+      "name": "National Football League",
+      "type": "LEAGUE",
+      "franchiseLifecycle": "ACTIVE",
+      "primaryTeamId": null,
+      "leagueId": "si2_league_nfl"
+    },
+    {
+      "key": "org:team:minnesota-vikings",
+      "name": "Minnesota Vikings",
+      "type": "TEAM",
+      "franchiseLifecycle": "ACTIVE",
+      "primaryTeamId": "cmu1a0ala000akuqk63bpel12",
+      "leagueId": null
+    },
+    {
+      "key": "org:team:minnesota-lynx",
+      "name": "Minnesota Lynx",
+      "type": "TEAM",
+      "franchiseLifecycle": "ACTIVE",
+      "primaryTeamId": "cmxp7hlfz00dtkuqxmmo5hd27",
+      "leagueId": null
+    }
+  ],
+  "preserved": {
+    "Contact": {
+      "before": 0,
+      "after": 0,
+      "ok": true
+    },
+    "Relationship": {
+      "before": 0,
+      "after": 0,
+      "ok": true
+    },
+    "RelationshipActivity": {
+      "before": 0,
+      "after": 0,
+      "ok": true
+    },
+    "Campaign": {
+      "before": 12,
+      "after": 12,
+      "ok": true
+    },
+    "CampaignActivation": {
+      "before": 1,
+      "after": 1,
+      "ok": true
+    },
+    "Opportunity": {
+      "before": 3,
+      "after": 3,
+      "ok": true
+    },
+    "GrowthProgram": {
+      "before": 2,
+      "after": 2,
+      "ok": true
+    },
+    "Brand": {
+      "before": 7,
+      "after": 7,
+      "ok": true
+    },
+    "User": {
+      "before": 1,
+      "after": 1,
+      "ok": true
+    }
+  },
+  "discrepancies": [
+    "Pro Sports Fan Engagement Outreach campaign NOT present on Production-derived clone (local-only previously)",
+    "Markets after=60 (catalog targets 52; Production already had 38 including non-catalog markets)",
+    "Total teams after=199 includes college/NCAAF rows preserved outside the 185+5 foundation set"
+  ]
+}

@@ -3,7 +3,8 @@
 **Date:** 2026-12-15  
 **Current Production deploy:** `df53607` (Nov 11, 2026) · `www.snglabs.com`  
 **Proposed release branch:** `release/command-center-phase-1`  
-**Proposed release contents:** commits `7828a25` → `5614d2d` **plus** Phase A sports-foundation commit (to be created before merge)
+**Proposed release SHA:** `06ec3ed`  
+**Proposed release contents:** commits `7828a25` → `5614d2d` **plus** Phase A sports-foundation `06ec3ed`
 
 ## Scope inclusion matrix
 

@@ -1,0 +1,133 @@
+{
+  "capturedAt": "2026-12-15T21:40:22.231Z",
+  "phase": "before-migrate",
+  "identity": {
+    "endpointId": "ep-snowy-star-awqzs6ol",
+    "database": "neondb",
+    "pooled": false,
+    "isProductionHost": true
+  },
+  "counts": {
+    "campaigns": 12,
+    "organizations": 1,
+    "contacts": 0,
+    "relationships": 0,
+    "teams": 52,
+    "markets": 38,
+    "brands": 7,
+    "users": 1,
+    "activations": 1,
+    "opportunities": 3,
+    "relationshipActivities": 0,
+    "metricDefs": 0,
+    "leagues": 4,
+    "socialAccounts": 0
+  },
+  "orgByType": [
+    {
+      "_count": 1,
+      "type": "MEDIA"
+    }
+  ],
+  "campaignNames": [
+    {
+      "name": "Beat the Bots",
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Expert Challenge",
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Fan Food Awards",
+      "status": "ACTIVE"
+    },
+    {
+      "name": "How Deep Can You Go?",
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Humans vs Experts vs AI",
+      "status": "ACTIVE"
+    },
+    {
+      "name": "NFL Game-Day Connections",
+      "status": "ACTIVE"
+    },
+    {
+      "name": "NFL Stadium Food Rankings",
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Prove You Know Ball",
+      "status": "ACTIVE"
+    },
+    {
+      "name": "RankEyeQ Creator Outreach",
+      "status": "PLANNING"
+    },
+    {
+      "name": "Sunday Position Races",
+      "status": "ACTIVE"
+    },
+    {
+      "name": "The Field Prices Itself",
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Your Attention Is Worth Something",
+      "status": "ACTIVE"
+    }
+  ],
+  "preservedSamples": {
+    "kfan": {
+      "id": "cmu1a0con000ukuqk94ama38e",
+      "name": "KFAN",
+      "type": "MEDIA"
+    },
+    "gophers": [
+      {
+        "id": "cmu1a0bqe000kkuqkymkypvgm",
+        "key": "minnesota-gophers",
+        "name": "Minnesota Gophers",
+        "league": "NCAA"
+      },
+      {
+        "id": "si2_team_minnesota_golden_gophers_football",
+        "key": "minnesota-golden-gophers-football",
+        "name": "Minnesota Golden Gophers Football",
+        "league": "NCAAF"
+      }
+    ]
+  },
+  "migrationsApplied": [
+    "20260912193000_command_center_foundation",
+    "20260913123000_growth_command_center_core",
+    "20260914130000_command_center_phase_2",
+    "20260915120000_content_draft_editable_strategy",
+    "20260915180000_campaigns_v2_growth_programs",
+    "20260915190000_brand_brains_v1",
+    "20260916033000_ai_lab_v1",
+    "20260917020000_game_day_engine_v1",
+    "20260919030000_sports_data_hub_v1a",
+    "20260920060000_sports_data_hub_v1c_event_stats",
+    "20260920170000_sports_data_hub_v1c1_participation",
+    "20260923190000_sports_data_hub_v1d_scoring",
+    "20260924150000_sports_intelligence_v2_foundation",
+    "20260924170000_sports_intelligence_v2_team_subdivision",
+    "20260925140000_social_accounts_v1_foundation",
+    "20261001120000_growth_os_v1"
+  ],
+  "pendingExpected": [
+    "20261202010000_social_desk_account_registry",
+    "20261202160000_brand_intelligence_phase_1c",
+    "20261203010000_brand_brain_apply",
+    "20261215160000_sports_org_foundation_phase_a"
+  ],
+  "pendingStillMissing": [
+    "20261202010000_social_desk_account_registry",
+    "20261202160000_brand_intelligence_phase_1c",
+    "20261203010000_brand_brain_apply",
+    "20261215160000_sports_org_foundation_phase_a"
+  ]
+}

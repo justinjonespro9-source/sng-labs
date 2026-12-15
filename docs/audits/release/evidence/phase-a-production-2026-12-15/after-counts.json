@@ -1,0 +1,124 @@
+{
+  "capturedAt": "2026-12-15T21:47:54.291Z",
+  "phase": "after-seed",
+  "identity": {
+    "endpointId": "ep-snowy-star-awqzs6ol",
+    "database": "neondb",
+    "isProductionHost": true
+  },
+  "counts": {
+    "campaigns": 12,
+    "organizations": 198,
+    "contacts": 0,
+    "relationships": 0,
+    "teams": 199,
+    "markets": 60,
+    "brands": 7,
+    "users": 1,
+    "activations": 1,
+    "opportunities": 3,
+    "relationshipActivities": 0,
+    "metricDefs": 0,
+    "leagues": 8,
+    "socialAccounts": 0,
+    "activeFoundationTeams": 185,
+    "futureExpansionFoundationTeams": 5,
+    "teamOrgShells": 190,
+    "leagueOrgShells": 7,
+    "orgTeamKeys": 190,
+    "orgLeagueKeys": 7
+  },
+  "byLeague": [
+    {
+      "_count": 30,
+      "league": "NBA",
+      "lifecycleStatus": "ACTIVE"
+    },
+    {
+      "_count": 32,
+      "league": "NFL",
+      "lifecycleStatus": "ACTIVE"
+    },
+    {
+      "_count": 16,
+      "league": "NWSL",
+      "lifecycleStatus": "ACTIVE"
+    },
+    {
+      "_count": 3,
+      "league": "WNBA",
+      "lifecycleStatus": "FUTURE_EXPANSION"
+    },
+    {
+      "_count": 15,
+      "league": "WNBA",
+      "lifecycleStatus": "ACTIVE"
+    },
+    {
+      "_count": 30,
+      "league": "MLB",
+      "lifecycleStatus": "ACTIVE"
+    },
+    {
+      "_count": 2,
+      "league": "NWSL",
+      "lifecycleStatus": "FUTURE_EXPANSION"
+    },
+    {
+      "_count": 32,
+      "league": "NHL",
+      "lifecycleStatus": "ACTIVE"
+    },
+    {
+      "_count": 30,
+      "league": "MLS",
+      "lifecycleStatus": "ACTIVE"
+    }
+  ],
+  "preservedSamples": {
+    "kfan": {
+      "id": "cmu1a0con000ukuqk94ama38e",
+      "name": "KFAN",
+      "type": "MEDIA",
+      "key": null
+    },
+    "gophers": [
+      {
+        "id": "cmu1a0bqe000kkuqkymkypvgm",
+        "key": "minnesota-gophers",
+        "name": "Minnesota Gophers",
+        "league": "NCAA",
+        "foundationSource": null
+      },
+      {
+        "id": "si2_team_minnesota_golden_gophers_football",
+        "key": "minnesota-golden-gophers-football",
+        "name": "Minnesota Golden Gophers Football",
+        "league": "NCAAF",
+        "foundationSource": null
+      }
+    ]
+  },
+  "migrationsApplied": [
+    "20260912193000_command_center_foundation",
+    "20260913123000_growth_command_center_core",
+    "20260914130000_command_center_phase_2",
+    "20260915120000_content_draft_editable_strategy",
+    "20260915180000_campaigns_v2_growth_programs",
+    "20260915190000_brand_brains_v1",
+    "20260916033000_ai_lab_v1",
+    "20260917020000_game_day_engine_v1",
+    "20260919030000_sports_data_hub_v1a",
+    "20260920060000_sports_data_hub_v1c_event_stats",
+    "20260920170000_sports_data_hub_v1c1_participation",
+    "20260923190000_sports_data_hub_v1d_scoring",
+    "20260924170000_sports_intelligence_v2_team_subdivision",
+    "20260924150000_sports_intelligence_v2_foundation",
+    "20260925140000_social_accounts_v1_foundation",
+    "20261001120000_growth_os_v1",
+    "20261202010000_social_desk_account_registry",
+    "20261202160000_brand_intelligence_phase_1c",
+    "20261203010000_brand_brain_apply",
+    "20261215160000_sports_org_foundation_phase_a"
+  ]
+}
