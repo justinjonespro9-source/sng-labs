@@ -1,9 +1,9 @@
 # Phase C — Organization Outreach Matrix & Commercial Intelligence
 
-**Status:** Implemented locally and validated on isolated Neon. **Production release: NO-GO** until owner review and explicit cutover approval.
+**Status:** Implemented, validated, and **released to Production** (PR #34 / `ec3ac68` / `dpl_77Lxy9LZr5mPmypqoqCEETNLS7TR`). See [`crm-phase-c-production-cutover-report.md`](crm-phase-c-production-cutover-report.md).
 
 **Date:** 2026-12-15  
-**Scope:** Local development + isolated Neon rehearsal only. No Production merge, migration, seed, deploy, or data changes.
+**Scope note:** Original build was local + isolated Neon only. Production cutover authorized separately by the owner; no schema migration; no business data mutations.
 
 ---
 
@@ -211,17 +211,9 @@ Production host `ep-snowy-star-awqzs6ol` was hard-refused by validation scripts.
 
 ## 22. Production release-readiness assessment
 
-### NO-GO for Production
+### Production cutover
 
-Required before any cutover:
-
-1. Owner review of this report + screenshots.  
-2. Explicit Production GO.  
-3. Fresh Production counts immediately before cutover (owner is actively entering records).  
-4. Recovery checkpoint on Neon.  
-5. Application deploy only after approval — **no schema migration expected**.
-
-Phase C does not require a Prisma migration for cutover.
+**GO** — completed under owner authorization. Details in [`crm-phase-c-production-cutover-report.md`](crm-phase-c-production-cutover-report.md). No Prisma migration was required or applied.
 
 ---
 
