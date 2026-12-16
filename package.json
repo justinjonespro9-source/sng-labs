@@ -33,7 +33,8 @@
     "sports-foundation:apply-local": "tsx scripts/assert-local-command-center-db.ts --exec npx -- tsx scripts/seed-sports-foundation.ts --apply",
     "sports-foundation:assert-rehearsal": "tsx scripts/assert-rehearsal-neon-db.ts",
     "sports-foundation:create-rehearsal-branch": "tsx scripts/create-neon-rehearsal-branch.ts",
-    "crm-phase-b:validate-local": "tsx scripts/assert-local-command-center-db.ts --exec npx -- tsx scripts/validate-crm-phase-b.ts"
+    "crm-phase-b:validate-local": "tsx scripts/assert-local-command-center-db.ts --exec npx -- tsx scripts/validate-crm-phase-b.ts",
+    "crm-phase-c:validate-local": "tsx scripts/assert-local-command-center-db.ts --exec npx -- tsx scripts/validate-crm-phase-c.ts"
   },
   "dependencies": {
     "@auth/prisma-adapter": "^2.11.3",

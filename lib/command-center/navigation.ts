@@ -5,6 +5,7 @@ export const commandCenterNavigationGroups = [
     { href: "/command-center/relationships", label: "Relationships", key: "relationships" },
     { href: "/command-center/organizations", label: "Organizations", key: "organizations" },
     { href: "/command-center/contacts", label: "Contacts", key: "contacts" },
+    { href: "/command-center/outreach-matrix", label: "Outreach Matrix", key: "outreach-matrix" },
     { href: "/command-center/live-desk", label: "Content Opportunity Review", key: "live-desk" },
   ] },
   { label: "Plan", items: [
@@ -37,5 +38,5 @@ export type CommandCenterNavigationItem = (typeof commandCenterNavigationGroups)
 export const commandCenterNavigation: CommandCenterNavigationItem[] = commandCenterNavigationGroups.flatMap((group): readonly CommandCenterNavigationItem[] => group.items);
 
 export const scaffoldSections = commandCenterNavigation.filter(
-  (item) => !["overview", "today", "sports-intelligence", "opportunities", "ai-lab", "queue", "brands", "markets", "campaigns", "relationships", "organizations", "contacts", "live-desk", "sports", "growth", "scorecards", "social-accounts"].includes(item.key),
+  (item) => !["overview", "today", "sports-intelligence", "opportunities", "ai-lab", "queue", "brands", "markets", "campaigns", "relationships", "organizations", "contacts", "outreach-matrix", "live-desk", "sports", "growth", "scorecards", "social-accounts"].includes(item.key),
 );
