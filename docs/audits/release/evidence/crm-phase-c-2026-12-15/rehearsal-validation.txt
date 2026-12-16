@@ -1,0 +1,31 @@
+npm warn Unknown env config "devdir". This will stop working in the next major version of npm.
+{"phase":"C","identity":{"host":"ep-morning-king-awyrm2pp-pooler.c-12.us-east-1.aws.neon.tech","db":"neondb","local":false},"commercialLanes":6}
+PASS nine_portfolio_brands — 9/9
+PASS brand_sng-labs
+PASS brand_stadium-slop
+PASS brand_exactstat
+PASS brand_eyez-on-the-prize
+PASS brand_fantasytrack
+PASS brand_handicap-hero
+PASS brand_rank-eye-q
+PASS brand_team-m8tes
+PASS brand_vote-your-cast
+PASS fixture_population — 5
+PASS summary_not_page_only
+PASS untouched_org_present
+PASS connection_request_tracked_separately — requested=1 connected=1
+PASS connection_request_not_connected
+PASS peak_vs_current_dnc — CONNECTION_REQUESTED/INTERESTED
+PASS not_commercially_exhausted
+PASS owner_action_precedence
+PASS dnc_not_recommended
+PASS partner_not_open_commercial
+PASS non_sports_without_league
+PASS voteyourcast_interest
+PASS campaign_membership_vs_activity
+PASS product_interest_not_campaign_attributed
+PASS exactstat_operator_lane
+PASS pagination_metric_helper_full_population
+PASS orgs_increased_by_fixtures — 199 -> 204
+{"summary":{"populationSize":5,"withPersonnel":4,"withConnectionRequested":1,"withEstablishedConnection":4,"introduced":4,"responded":3,"expressedInterest":3,"meetingScheduled":1,"demonstrationCompleted":1,"pilotDiscussion":1,"openCommercialDiscussion":1,"securedPartnership":1,"overdueFollowUps":1,"untouched":1,"campaignMembers":0,"withAttributedCampaignActivity":0,"percents":{"personnel":80,"connection":80,"introduced":80,"responseRate":75,"interestRate":75,"meetingConversion":25}},"peakHistoryLimitation":"Peak engagement uses current relationship stage snapshots and dated activity evidence. No RelationshipStageHistory table exists; unsupported historical stage transitions are not reconstructed.","scopeNote":"Campaign-specific view: attributed activity requires RelationshipActivity.campaignId. Campaign membership and brand-level product interest are shown separately and are not treated as campaign-generated interest."}
+{"ok":true,"failures":[]}

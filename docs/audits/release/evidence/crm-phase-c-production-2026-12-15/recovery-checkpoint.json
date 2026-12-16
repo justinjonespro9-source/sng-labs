@@ -1,0 +1,13 @@
+{
+  "ok": true,
+  "branchName": "pre-phase-c-2026-12-15",
+  "branchId": "br-small-union-awgxdpdg",
+  "endpointId": "ep-holy-butterfly-aw1gqnkp",
+  "host": "ep-holy-butterfly-aw1gqnkp.c-12.us-east-1.aws.neon.tech",
+  "parent": "main",
+  "isProductionHost": false,
+  "purpose": "Pre Phase C Outreach Matrix Production cutover recovery checkpoint",
+  "createdAt": "2026-12-16T01:53:39Z",
+  "productionEndpointPreserved": "ep-snowy-star-awqzs6ol",
+  "note": "Freed Neon branch slot by deleting obsolete v1d-preview-20260923 (br-muddy-river-aw2tg0lc). No Production data deleted."
+}
