@@ -1,0 +1,8 @@
+{
+  "reusedFromPhaseC": true,
+  "branchName": "phase-c-outreach-matrix-2026-12-15",
+  "endpointId": "ep-morning-king-awyrm2pp",
+  "database": "neondb",
+  "isProductionHost": false,
+  "note": "Phase D requires no schema migration; reused Phase C isolated branch for fixture validation only."
+}

@@ -1,0 +1,12 @@
+{
+  "ok": true,
+  "branchName": "pre-phase-d-2026-12-15",
+  "branchId": "br-divine-rice-aw1lav3h",
+  "endpointId": "ep-plain-wave-aw2kgay1",
+  "parent": "main",
+  "isProductionHost": false,
+  "purpose": "Pre Phase D Daily Business Development Production cutover recovery checkpoint",
+  "createdAt": "2026-12-16T02:16:07Z",
+  "productionEndpointPreserved": "ep-snowy-star-awqzs6ol",
+  "note": "Freed Neon branch slot by deleting obsolete preview-canonical-export-20260930 (br-red-wind-awvcbe0v). No Production data deleted."
+}
