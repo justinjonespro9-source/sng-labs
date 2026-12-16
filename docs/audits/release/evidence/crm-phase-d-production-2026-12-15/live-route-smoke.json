@@ -1,0 +1,66 @@
+{
+  "base": "https://www.snglabs.com",
+  "deploymentId": "dpl_5a32DXFcUuTtac4ivaoprY4PZfAt",
+  "routes": [
+    {
+      "path": "/command-center/business-development",
+      "status": 200,
+      "finalUrl": "https://www.snglabs.com/sign-in?callbackUrl=https%3A%2F%2Fwww.snglabs.com%2Fcommand-center%2Fbusiness-development",
+      "ok": true
+    },
+    {
+      "path": "/command-center/today",
+      "status": 200,
+      "finalUrl": "https://www.snglabs.com/sign-in?callbackUrl=https%3A%2F%2Fwww.snglabs.com%2Fcommand-center%2Ftoday",
+      "ok": true
+    },
+    {
+      "path": "/command-center/outreach-matrix",
+      "status": 200,
+      "finalUrl": "https://www.snglabs.com/sign-in?callbackUrl=https%3A%2F%2Fwww.snglabs.com%2Fcommand-center%2Foutreach-matrix",
+      "ok": true
+    },
+    {
+      "path": "/command-center/organizations",
+      "status": 200,
+      "finalUrl": "https://www.snglabs.com/sign-in?callbackUrl=https%3A%2F%2Fwww.snglabs.com%2Fcommand-center%2Forganizations",
+      "ok": true
+    },
+    {
+      "path": "/command-center/contacts",
+      "status": 200,
+      "finalUrl": "https://www.snglabs.com/sign-in?callbackUrl=https%3A%2F%2Fwww.snglabs.com%2Fcommand-center%2Fcontacts",
+      "ok": true
+    },
+    {
+      "path": "/command-center/relationships",
+      "status": 200,
+      "finalUrl": "https://www.snglabs.com/sign-in?callbackUrl=https%3A%2F%2Fwww.snglabs.com%2Fcommand-center%2Frelationships",
+      "ok": true
+    },
+    {
+      "path": "/command-center/campaigns",
+      "status": 200,
+      "finalUrl": "https://www.snglabs.com/sign-in?callbackUrl=https%3A%2F%2Fwww.snglabs.com%2Fcommand-center%2Fcampaigns",
+      "ok": true
+    },
+    {
+      "path": "/command-center/scorecards",
+      "status": 200,
+      "finalUrl": "https://www.snglabs.com/sign-in?callbackUrl=https%3A%2F%2Fwww.snglabs.com%2Fcommand-center%2Fscorecards",
+      "ok": true
+    },
+    {
+      "path": "/command-center",
+      "status": 200,
+      "finalUrl": "https://www.snglabs.com/sign-in?callbackUrl=https%3A%2F%2Fwww.snglabs.com%2Fcommand-center",
+      "ok": true
+    },
+    {
+      "path": "/sign-in",
+      "status": 200,
+      "finalUrl": "https://www.snglabs.com/sign-in",
+      "ok": true
+    }
+  ]
+}

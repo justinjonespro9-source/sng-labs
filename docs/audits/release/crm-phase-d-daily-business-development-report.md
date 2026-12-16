@@ -1,8 +1,7 @@
 # Phase D — Daily Business Development Queue & Execution Workspace
 
-**Status:** Implemented and validated locally + on isolated Neon. **Not released to Production.**  
-**Mode:** Local development + isolated Production-derived Neon validation only.  
-**Schema migration:** **None** (no additive Prisma migration required or proposed).
+**Status:** Implemented, validated, and **released to Production** (PR #36 / `91139f1` / `dpl_5a32DXFcUuTtac4ivaoprY4PZfAt`). See [`crm-phase-d-production-cutover-report.md`](crm-phase-d-production-cutover-report.md).  
+**Schema migration:** **None** (no additive Prisma migration required or applied).
 
 Phase C answers where commercial coverage stands. Phase D answers what to do next — as a derived daily execution workspace over existing CRM commitments, not a parallel task system.
 
@@ -270,7 +269,7 @@ Production host `ep-snowy-star-awqzs6ol` hard-refused. No Production writes. Fix
 | Screenshots / report | Yes |
 | Owner Production GO | **Not requested — NO-GO until explicit approval** |
 
-**Recommendation: NO-GO for Production** until owner reviews this report and explicitly authorizes cutover (same discipline as Phases A–C).
+**GO** — completed under owner authorization. Details in [`crm-phase-d-production-cutover-report.md`](crm-phase-d-production-cutover-report.md). No Prisma migration was required or applied.
 
 ---
 
