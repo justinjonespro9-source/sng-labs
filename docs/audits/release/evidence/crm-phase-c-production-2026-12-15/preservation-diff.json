@@ -1,0 +1,39 @@
+{
+  "ok": true,
+  "unchangedKeys": [
+    "activations",
+    "activeTeams",
+    "brandKeys",
+    "brands",
+    "campaigns",
+    "contactEmployments",
+    "contactProductInterests",
+    "contacts",
+    "database",
+    "endpointId",
+    "expectedBrands",
+    "futureExpansionTeams",
+    "growthActions",
+    "growthMeasurements",
+    "growthPrograms",
+    "leagueOrgs",
+    "markets",
+    "opportunities",
+    "organizations",
+    "pooled",
+    "publishingEnabledSocial",
+    "relationshipActivities",
+    "relationships",
+    "scorecardDefinitions",
+    "teamOrgs"
+  ],
+  "changed": {},
+  "summary": {
+    "organizations": 199,
+    "contacts": 1,
+    "brands": 9,
+    "activeTeams": 185,
+    "publishingEnabledSocial": 0
+  },
+  "interpretation": "Phase C is derived reporting only \u2014 counts must match before/after with zero business mutations."
+}

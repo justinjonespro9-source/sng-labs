@@ -1,0 +1,32 @@
+[
+  {
+    "path": "/command-center/outreach-matrix",
+    "status": 200,
+    "final": "https://www.snglabs.com/sign-in?callbackUrl=https%3A%2F%2Fwww.snglabs.com%2Fcommand-center%2Foutreach-matrix",
+    "ok": true
+  },
+  {
+    "path": "/command-center/organizations",
+    "status": 200,
+    "final": "https://www.snglabs.com/sign-in?callbackUrl=https%3A%2F%2Fwww.snglabs.com%2Fcommand-center%2Forganizations",
+    "ok": true
+  },
+  {
+    "path": "/command-center/contacts",
+    "status": 200,
+    "final": "https://www.snglabs.com/sign-in?callbackUrl=https%3A%2F%2Fwww.snglabs.com%2Fcommand-center%2Fcontacts",
+    "ok": true
+  },
+  {
+    "path": "/command-center",
+    "status": 200,
+    "final": "https://www.snglabs.com/sign-in?callbackUrl=https%3A%2F%2Fwww.snglabs.com%2Fcommand-center",
+    "ok": true
+  },
+  {
+    "path": "/sign-in",
+    "status": 200,
+    "final": "https://www.snglabs.com/sign-in",
+    "ok": true
+  }
+]
