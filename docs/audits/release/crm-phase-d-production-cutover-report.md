@@ -12,7 +12,8 @@ Phase D Daily Business Development Queue is live on Production as a derived exec
 |---|---|
 | PR | [#36](https://github.com/justinjonespro9-source/sng-labs/pull/36) |
 | Feature commit | `81cd84f` |
-| Merged Production git SHA (`main`) | `91139f1` |
+| Merged Production application SHA (`main`) | `91139f1` |
+| Documentation tip (`main`) | `79ab59e` (PR #37) |
 | Previous tip (Phase C docs / app) | `60b7995` / Phase C app `ec3ac68` |
 | Production deployment | `dpl_5a32DXFcUuTtac4ivaoprY4PZfAt` · `sng-labs-720s0eswf-…` |
 | Production aliases | `www.snglabs.com`, `sng-labs.vercel.app`, `snglabs.com` |
