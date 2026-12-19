@@ -1,6 +1,6 @@
 # Corporate Compliance & Renewals V1 — Release Report
 
-**Date:** 2026-12-18 · **Branch:** `feature/corporate-compliance-v1` · **Status:** Owner GO received; Production cutover governed by the preflight below
+**Date:** 2026-12-18 · **Branch:** `feature/corporate-compliance-v1` · **Status:** **GO — released to Production** (`c8b69f5`)
 
 > This repository is public. Corporate identifiers (state file number, formation date, filing references, fees, NAICS selection, exemption details) and nonpublic IP information are **not** recorded here. They live only in the gitignored private facts file (`.release-artifacts/compliance-private/corporate-facts.json`, shape in `scripts/compliance-corporate-facts.example.json`) and in the Production database behind Owner/Admin authentication. Screenshots and raw logs stay in `.release-artifacts/`.
 
@@ -77,6 +77,44 @@ On the dashboard coverage section, Owner/Admin see **Add patent application**, *
 | Data preservation (rehearsal, all 91 tables) | Only `ComplianceObligation` (+16), `ComplianceOccurrence` (+23), `AuditEvent` (+16 seed audit events) and `_prisma_migrations` (+1) changed |
 | Authorization | 6/6 server actions call the Owner/Admin guard; Editor/Viewer rejected in unit tests |
 
-## Production cutover
+## Production cutover — GO (2026-12-19 UTC)
 
-Recorded in the Production evidence section of this report after the governed cutover.
+| Item | Evidence |
+| --- | --- |
+| Database identity | Neon project `bitter-mountain-51652786`, branch `main` (`br-square-shape-aw1w2ofh`), endpoint `ep-snowy-star-awqzs6ol` |
+| Recovery checkpoint | `pre-compliance-v1-2026-12-18` (`br-dark-shadow-awvplrck`), created from Production 2026-12-19 01:17 UTC, before any change. To free the slot, the superseded rehearsal `phase-b-crm-2026-12-15` was deleted; the old rehearsal `phase-c-outreach-matrix-2026-12-15` was replaced by `rehearsal-compliance-v1-2026-12-18` |
+| Before counts | 91 tables, 9 brands, 21 applied migrations, no compliance tables |
+| Migration | `prisma migrate deploy` applied only `20261218120000_corporate_compliance_v1` (applied before merge; the current app ignores the new tables) |
+| Seed run 1 | 16 obligations, 23 occurrences created, 0 skipped |
+| Seed run 2 | 0 created, 16 skipped |
+| After counts (all 91 prior tables) | Unchanged except `AuditEvent` 49 → 65 (exactly the 16 seed audit events) and `_prisma_migrations` 21 → 22; brand keys identical; unchanged again after deploy |
+| PR | [#39](https://github.com/justinjonespro9-source/sng-labs/pull/39), merged as `c8b69f5` |
+| Deployment | GitHub Production deployment `8679259800` for `c8b69f5` → `success`; `www.snglabs.com` and the deployment URL both serve Vercel deployment `dpl_5zT3QN8X1VuFBVFwFVJzH71JkN1d` |
+| CI | Vercel build pass. `verify` fails only on the pre-existing `lib/growth/operations.test.ts` alias error, which also fails on `main` for #36–#38 |
+
+### Production verification (`scripts/verify-compliance-v1-production.ts`, read-only)
+
+| Check | Result |
+| --- | --- |
+| Minnesota renewal 2026 completed (Dec 18, 2026) | PASS |
+| Minnesota renewal 2027 upcoming, due Dec 31, 2027, single occurrence | PASS |
+| Federal BOI `NOT_APPLICABLE` | PASS |
+| NAICS selection `NEEDS_VERIFICATION`, no verification source | PASS |
+| Tax verification tasks: 6 obligations × tax years 2026/2027 = 12, no dates | PASS |
+| exact-stat.com (ExactStat) and snglabs.com (company-wide) tracked once each, no expiration | PASS |
+| Patent placeholders (FantasyTrack, Eyez on the Prize) unverified, no reference or deadline | PASS |
+| No trademarks seeded | PASS |
+| Dashboard read model: 0 overdue, 0 due ≤90, 1 completed this year, 20 need verification | PASS |
+| Today read model surfaces the 2027 renewal in its due window (none in the current 14-day window, as expected) | PASS |
+| Unauthenticated GET `/command-center/compliance`, `/compliance/[id]`, `/command-center`, `/today` | 307 → sign-in |
+| Unauthenticated POST (server action) to compliance routes | 307 → sign-in; no rows changed |
+
+## Owner walkthrough
+
+1. Sign in at `www.snglabs.com` and open **Operate → Corporate Compliance**. Expect 0 overdue, 1 completed this year and 20 items needing verification.
+2. Open **Minnesota LLC annual renewal**: 2026 shows Completed, 2027 shows Upcoming for Dec 31, 2027. Home lists it once it is within 90 days; Today lists it in its window.
+3. **Confirm NAICS selection**: after checking the filed record, use *Record completion* with the reference (one-time; no successor).
+4. **Tax tasks** (income, estimated, 1099-NEC, MN sales and use, payroll): once your accountant confirms applicability, use *Verify due date* with the deadline and source, or *Mark not applicable*.
+5. **Domains**: enter each registrar expiration with the registrar as the source. Use **Add domain** for any domain not listed.
+6. **Patents**: use **Add patent application** for each remaining application. Record application details in the app only, then verify each deadline against USPTO Patent Center.
+7. Editors and Viewers can view but not change compliance records.
