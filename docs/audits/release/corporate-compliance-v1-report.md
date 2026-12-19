@@ -1,6 +1,6 @@
 # Corporate Compliance & Renewals V1 — Release Report
 
-**Date:** 2026-12-18 · **Branch:** `feature/corporate-compliance-v1` · **Status:** **GO — released to Production** (`c8b69f5`)
+**Date:** 2026-12-18 · **Branch:** `feature/corporate-compliance-v1` · **Status:** **ENGINEERING_COMPLETE** — released to Production (`c8b69f5`; CI fix `a3d89bb`); remaining items are owner operational tasks
 
 > This repository is public. Corporate identifiers (state file number, formation date, filing references, fees, NAICS selection, exemption details) and nonpublic IP information are **not** recorded here. They live only in the gitignored private facts file (`.release-artifacts/compliance-private/corporate-facts.json`, shape in `scripts/compliance-corporate-facts.example.json`) and in the Production database behind Owner/Admin authentication. Screenshots and raw logs stay in `.release-artifacts/`.
 
@@ -111,7 +111,7 @@ On the dashboard coverage section, Owner/Admin see **Add patent application**, *
 
 ## Engineering closeout (2026-12-18)
 
-**Status: Engineering complete.** No further development is planned for V1.
+**Status: `ENGINEERING_COMPLETE`.** No further development, testing cycles or PRs are planned for V1 unless a material defect is found.
 
 | Item | Result |
 | --- | --- |
