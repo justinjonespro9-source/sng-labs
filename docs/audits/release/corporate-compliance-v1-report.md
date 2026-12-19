@@ -1,6 +1,6 @@
 # Corporate Compliance & Renewals V1 — Release Report
 
-**Date:** 2026-12-18 · **Branch:** `feature/corporate-compliance-v1` · **Status:** **GO — released to Production** (`c8b69f5`)
+**Date:** 2026-12-18 · **Branch:** `feature/corporate-compliance-v1` · **Status:** **ENGINEERING_COMPLETE** — released to Production (`c8b69f5`; CI fix `a3d89bb`); remaining items are owner operational tasks
 
 > This repository is public. Corporate identifiers (state file number, formation date, filing references, fees, NAICS selection, exemption details) and nonpublic IP information are **not** recorded here. They live only in the gitignored private facts file (`.release-artifacts/compliance-private/corporate-facts.json`, shape in `scripts/compliance-corporate-facts.example.json`) and in the Production database behind Owner/Admin authentication. Screenshots and raw logs stay in `.release-artifacts/`.
 
@@ -90,7 +90,7 @@ On the dashboard coverage section, Owner/Admin see **Add patent application**, *
 | After counts (all 91 prior tables) | Unchanged except `AuditEvent` 49 → 65 (exactly the 16 seed audit events) and `_prisma_migrations` 21 → 22; brand keys identical; unchanged again after deploy |
 | PR | [#39](https://github.com/justinjonespro9-source/sng-labs/pull/39), merged as `c8b69f5` |
 | Deployment | GitHub Production deployment `8679259800` for `c8b69f5` → `success`; `www.snglabs.com` and the deployment URL both serve Vercel deployment `dpl_5zT3QN8X1VuFBVFwFVJzH71JkN1d` |
-| CI | Vercel build pass. `verify` fails only on the pre-existing `lib/growth/operations.test.ts` alias error, which also fails on `main` for #36–#38 |
+| CI | Vercel build pass. `verify` failed only on the pre-existing `lib/growth/operations.test.ts` alias error (also failing on `main` for #36–#38); fixed in #41 |
 
 ### Production verification (`scripts/verify-compliance-v1-production.ts`, read-only)
 
@@ -108,6 +108,31 @@ On the dashboard coverage section, Owner/Admin see **Add patent application**, *
 | Today read model surfaces the 2027 renewal in its due window (none in the current 14-day window, as expected) | PASS |
 | Unauthenticated GET `/command-center/compliance`, `/compliance/[id]`, `/command-center`, `/today` | 307 → sign-in |
 | Unauthenticated POST (server action) to compliance routes | 307 → sign-in; no rows changed |
+
+## Engineering closeout (2026-12-18)
+
+**Status: `ENGINEERING_COMPLETE`.** No further development, testing cycles or PRs are planned for V1 unless a material defect is found.
+
+| Item | Result |
+| --- | --- |
+| Post-deploy acceptance (read-only) | All 13 `scripts/verify-compliance-v1-production.ts` checks pass; all 93 tables unchanged since deploy |
+| CI repair | [#41](https://github.com/justinjonespro9-source/sng-labs/pull/41): `lib/growth/relationships.ts` now imports `../crm/stages` (Vitest has no `@/` alias). One line; no behavior, test or schema change. Vitest 61 files / 350 tests pass (previously 1 suite failed to load) |
+| `main` CI | `verify` green on `a3d89bb`, the first green `main` run since #36 |
+| Production deployment | GitHub deployment `8679488002` for `a3d89bb` → `success`; `www.snglabs.com` serves Vercel deployment `dpl_97zAAFjHbTiKSJePDgMWsj5JtCnf` |
+| Database | No schema change, migration or write: 93 tables and 22 applied migrations (latest `20261218120000_corporate_compliance_v1`) before and after; every table count identical |
+| Role enforcement | Owner/Admin guard on all 6 server actions, covered by unit tests and local validation. Production has only the Owner account; no test users were created |
+
+### Continuity
+
+The register lets an authorized Owner/Admin successor find upcoming obligations (dashboard buckets, 12-month calendar, Today, Home) and see each record's responsible party, official authority link, notes, period history and audit trail. **Document references** record *where* supporting records are kept (for example, a document-store path), never the documents themselves. Credentials, registrar logins and legal documents stay outside the application and this repository.
+
+### Owner operational tasks
+
+These are owner tasks, not engineering failures:
+
+- Signed-in walkthrough (below); the first real update doubles as the Owner authorized-update check.
+- Populate the records: domain expirations and registrar links (and domains for brands without one), patent application details verified against USPTO, accountant confirmation for the 6 tax obligations, NAICS confirmation, and document-location references for all records.
+- Verifying Editor/Viewer in Production is optional and requires inviting an account, which is a separately approved Production change.
 
 ## Owner walkthrough
 
