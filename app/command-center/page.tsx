@@ -2,6 +2,8 @@ import Link from "next/link";
 import { PageHeader } from "@/components/command-center/page-header";
 import { requireCommandCenterUser } from "@/lib/auth/session";
 import { brandDefinitions } from "@/lib/command-center/brand-definitions";
+import { getComplianceDashboard } from "@/lib/compliance/queries";
+import { activeReminderThreshold, centralDaysUntil } from "@/lib/compliance/rules";
 import { thisWeekActions, type GrowthActionStatus } from "@/lib/growth/actions-rules";
 import { growthStageLabels, type GrowthStage } from "@/lib/growth/briefs";
 import { activeCampaignGaps } from "@/lib/growth/campaign-contract";
@@ -32,7 +34,7 @@ export default async function CommandCenterOverviewPage({ searchParams }: { sear
   const now = new Date();
   const weekAhead = addCentralDays(now, 7);
   const editable = canEditGrowth(user.role);
-  const [actions, approvals, draftBriefs, briefReviews, priorityReviews, endingCampaigns, progress, relationships, activeCampaigns, socialAccounts, snapshots, connectionAlerts, upcomingEvents, openOpportunities, openCount, scheduled, currentPriorities, currentBriefs, auditEvents] = await Promise.all([
+  const [actions, approvals, draftBriefs, briefReviews, priorityReviews, endingCampaigns, progress, relationships, activeCampaigns, socialAccounts, snapshots, connectionAlerts, upcomingEvents, openOpportunities, openCount, scheduled, currentPriorities, currentBriefs, auditEvents, compliance] = await Promise.all([
     prisma.growthAction.findMany({ where: { status: { in: ["OPEN", "IN_PROGRESS", "BLOCKED"] } }, include: { owner: true, brand: true, campaign: true, relationship: { include: { organization: true } } } }),
     prisma.contentDraft.count({ where: { status: "NEEDS_REVIEW" } }),
     prisma.brandGrowthBrief.findMany({ where: { status: "DRAFT" }, include: { brand: true }, orderBy: { updatedAt: "desc" } }),
@@ -52,6 +54,7 @@ export default async function CommandCenterOverviewPage({ searchParams }: { sear
     prisma.brandPortfolioPriority.findMany({ where: { status: "CURRENT" }, include: { brand: true }, orderBy: [{ allocation: "asc" }, { brand: { name: "asc" } }] }),
     prisma.brandGrowthBrief.findMany({ where: { status: "CURRENT" }, select: { brandId: true, stage: true } }),
     prisma.auditEvent.findMany({ orderBy: { createdAt: "desc" }, take: 10, select: { id: true, action: true, entityType: true, createdAt: true, actor: { select: { name: true, email: true } } } }),
+    getComplianceDashboard(prisma, now),
   ]);
 
   const topActions = thisWeekActions(actions.map((action) => ({ ...action, status: action.status as GrowthActionStatus })));
@@ -110,6 +113,18 @@ export default async function CommandCenterOverviewPage({ searchParams }: { sear
     </article>
   );
 
+  const complianceReminders = [...compliance.buckets.overdue, ...compliance.buckets.dueWithin90].slice(0, 6);
+  const complianceSection = (
+    <section className={`mt-6 ${card}`}>
+      <div className="flex items-start justify-between gap-4"><div><p className="text-[10px] uppercase tracking-[.16em] text-[#5f6461]">Compliance</p><h2 className="font-display text-lg font-semibold text-white">Corporate Compliance & Renewals</h2><p className="mt-1 text-xs text-[#7f8381]">{compliance.buckets.overdue.length} overdue · {compliance.buckets.dueWithin30.length} due within 30 days · {compliance.buckets.dueWithin90.length} within 90 · {compliance.buckets.unverified.length} need verification. In-app reminders at 90/60/30/14/7/1 days.</p></div><Link href="/command-center/compliance" className="shrink-0 text-xs text-[#b8d4c8]">Open compliance →</Link></div>
+      {complianceReminders.length ? <ul className="mt-5 grid gap-2 lg:grid-cols-2">{complianceReminders.map((row) => {
+        const days = centralDaysUntil(row.dueDate!, now);
+        const threshold = activeReminderThreshold(days);
+        return <li key={row.id}><Link href={`/command-center/compliance/${row.obligationId}`} className="block rounded-xl border border-white/7 p-3"><div className="flex justify-between gap-3 text-sm"><span className="text-white">{row.obligation.title}{row.periodLabel ? ` (${row.periodLabel})` : ""}</span><span className={`shrink-0 text-xs ${days < 0 ? "text-[#ec7f72]" : days <= 30 ? "text-[#f0bd65]" : "text-[#8f9391]"}`}>{formatCalendarDay(row.dueDate)}</span></div><p className="mt-1 text-[11px] text-[#666b68]">{row.obligation.brand?.name ?? "SNG Labs LLC"} · {days < 0 ? `${Math.abs(days)} days past due` : days === 0 ? "due today" : `in ${days} days${threshold ? ` · ${threshold}-day reminder` : ""}`}</p></Link></li>;
+      })}</ul> : <Empty>No verified compliance deadlines in the next 90 days.{compliance.buckets.unverified.length ? ` ${compliance.buckets.unverified.length} item(s) still need verification.` : ""}</Empty>}
+    </section>
+  );
+
   return (
     <div>
       <PageHeader eyebrow="SNG LABS · Internal" title="Marketing Command Center" description="Decisions and actions for this week across the SNG portfolio. Humans set strategy and approve what reaches the public. Times shown in Central (CT).">
@@ -117,6 +132,8 @@ export default async function CommandCenterOverviewPage({ searchParams }: { sear
       </PageHeader>
 
       {elevateOps && <div className="mt-8 grid gap-6 xl:grid-cols-2">{relationshipsSection}{approvalsSection}</div>}
+
+      {compliance.buckets.overdue.length > 0 && complianceSection}
 
       <section className={`${elevateOps ? "mt-6" : "mt-8"} ${card}`}>
         <SectionHeader index={elevateOps ? 3 : 1} title="This Week" detail="Up to three operator-prioritized actions." href="/command-center/growth" linkLabel="All actions" />
@@ -159,6 +176,8 @@ export default async function CommandCenterOverviewPage({ searchParams }: { sear
           <div className="mt-4 space-y-2">{openOpportunities.map((item) => <Link key={item.id} href="/command-center/opportunities" className="block rounded-xl border border-white/7 bg-white/[.02] p-3"><div className="flex justify-between gap-4"><p className="text-sm text-white">{item.title}</p><span className="text-xs text-[#b8d4c8]">{item.urgency}</span></div><p className="mt-1 line-clamp-2 text-xs leading-5 text-[#727674]">{item.summary}</p></Link>)}{!openOpportunities.length && <p className="text-sm text-[#777b78]">No open content opportunities.</p>}</div>
         </article>
       </section>
+
+      {compliance.buckets.overdue.length === 0 && complianceSection}
 
       <section className="mt-6 grid gap-3 sm:grid-cols-3 xl:grid-cols-5">{counts.map((item) => <Link key={item.label} href={item.href} className="rounded-xl border border-white/8 bg-[#101214] px-4 py-3"><p className="text-[11px] text-[#8c908e]">{item.label}</p><p className="mt-1 font-display text-xl font-semibold text-white">{item.value}{item.detail && <span className="ml-2 text-[11px] font-normal text-[#747976]">{item.detail}</span>}</p></Link>)}</section>
       <p className="mt-2 text-[11px] text-[#5f6461]">Account health uses each account’s latest editorial/distribution snapshot ({health.healthy} healthy, {health.watch} watch, {health.atRisk} at risk, {health.unknown} unknown). Connection alerts are separate API authorization observations.</p>

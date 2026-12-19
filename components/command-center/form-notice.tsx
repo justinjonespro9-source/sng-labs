@@ -21,6 +21,14 @@ const savedMessages: Record<string, string> = {
   published: "Publication recorded as PUBLISHED with audit evidence.",
   "already-recorded": "This publication was already recorded with the same URL. Nothing changed.",
   seeded: "Proposal rows loaded for owner review. Brand Brain fields were not changed.",
+  "compliance-created": "Compliance obligation created. Dates without a verification source stay NEEDS_VERIFICATION.",
+  "compliance-updated": "Compliance obligation updated and audited.",
+  "compliance-completed": "Occurrence completed. The completed record is preserved in history.",
+  "compliance-completed-next": "Occurrence completed and the next occurrence was created. Projected dates stay NEEDS_VERIFICATION until confirmed.",
+  "compliance-already-completed": "This occurrence was already completed. Nothing changed and no duplicate was created.",
+  "compliance-verified": "Due date verified with its source and audited.",
+  "compliance-not-applicable": "Marked not applicable with the recorded reason.",
+  "compliance-occurrence-added": "Occurrence added.",
 };
 
 export function FormNotice({ saved, error }: { saved?: string | string[]; error?: string | string[] }) {

@@ -1,0 +1,17 @@
+{
+  "legalName": "Example Company LLC",
+  "stateFileNumber": "STATE-FILE-NUMBER",
+  "formationDate": "YYYY-MM-DD",
+  "annualRenewal": {
+    "completedPeriod": "YYYY",
+    "completedOn": "YYYY-MM-DD",
+    "feeCents": 0,
+    "nextPeriod": "YYYY",
+    "nextDueDate": "YYYY-MM-DD"
+  },
+  "naicsRecorded": "Sector name (code)",
+  "boi": {
+    "reason": "Exemption or status as confirmed by the owner."
+  },
+  "verificationSource": "Owner-confirmed (date)"
+}
