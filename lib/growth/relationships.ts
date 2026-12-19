@@ -1,5 +1,5 @@
 import { addCentralDays, startOfCentralDay } from "./time";
-import { closedPhaseBStages, phaseBRelationshipStageLabels } from "@/lib/crm/stages";
+import { closedPhaseBStages, phaseBRelationshipStageLabels } from "../crm/stages";
 
 export const closedRelationshipStages = closedPhaseBStages;
 
