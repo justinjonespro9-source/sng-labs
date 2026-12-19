@@ -669,41 +669,41 @@ enum PublicationMethod {
 }
 
 model User {
-  id                      String                      @id @default(cuid())
-  name                    String?
-  email                   String?                     @unique
-  emailVerified           DateTime?
-  image                   String?
-  role                    UserRole                    @default(VIEWER)
-  accounts                Account[]
-  sessions                Session[]
-  approvals               Approval[]
-  auditEvents             AuditEvent[]
-  relationships           Relationship[]
-  generationRuns          GenerationRun[]
-  reviewedRecommendations OpportunityRecommendation[] @relation("RecommendationReviewer")
-  sportsIngestionRuns     SportsIngestionRun[]
-  sportsStatRevisions     SportsStatRevision[]
-  sportsScoringRuns       SportsScoringRun[]
-  socialAuthorizations    SocialAuthorization[]
-  createdGrowthBriefs     BrandGrowthBrief[]          @relation("GrowthBriefCreatedBy")
-  approvedGrowthBriefs    BrandGrowthBrief[]          @relation("GrowthBriefApprovedBy")
-  portfolioDecisions      BrandPortfolioPriority[]    @relation("PortfolioPriorityDecidedBy")
-  ownedCampaigns          Campaign[]                  @relation("CampaignOwner")
-  campaignTargets         CampaignTarget[]            @relation("CampaignTargetCreatedBy")
-  campaignReviews         CampaignReview[]            @relation("CampaignReviewReviewedBy")
-  metricDefinitions       GrowthMetricDefinition[]    @relation("MetricDefinitionCreatedBy")
-  enteredMeasurements     GrowthMeasurement[]         @relation("MeasurementEnteredBy")
-  reviewedMeasurements    GrowthMeasurement[]         @relation("MeasurementReviewedBy")
-  ownedGrowthActions      GrowthAction[]              @relation("GrowthActionOwner")
-  createdGrowthActions    GrowthAction[]              @relation("GrowthActionCreatedBy")
-  recordedPublications    Publication[]               @relation("PublicationRecordedBy")
-  createdProductRealities BrandProductReality[]       @relation("ProductRealityCreatedBy")
-  approvedProductRealities BrandProductReality[]      @relation("ProductRealityApprovedBy")
-  brandBrainFieldReviews  BrandBrainFieldReview[]     @relation("BrandBrainFieldReviewUpdatedBy")
-  appliedBrandBrainFieldReviews BrandBrainFieldReview[] @relation("BrandBrainFieldReviewAppliedBy")
-  createdAt               DateTime                    @default(now())
-  updatedAt               DateTime                    @updatedAt
+  id                            String                      @id @default(cuid())
+  name                          String?
+  email                         String?                     @unique
+  emailVerified                 DateTime?
+  image                         String?
+  role                          UserRole                    @default(VIEWER)
+  accounts                      Account[]
+  sessions                      Session[]
+  approvals                     Approval[]
+  auditEvents                   AuditEvent[]
+  relationships                 Relationship[]
+  generationRuns                GenerationRun[]
+  reviewedRecommendations       OpportunityRecommendation[] @relation("RecommendationReviewer")
+  sportsIngestionRuns           SportsIngestionRun[]
+  sportsStatRevisions           SportsStatRevision[]
+  sportsScoringRuns             SportsScoringRun[]
+  socialAuthorizations          SocialAuthorization[]
+  createdGrowthBriefs           BrandGrowthBrief[]          @relation("GrowthBriefCreatedBy")
+  approvedGrowthBriefs          BrandGrowthBrief[]          @relation("GrowthBriefApprovedBy")
+  portfolioDecisions            BrandPortfolioPriority[]    @relation("PortfolioPriorityDecidedBy")
+  ownedCampaigns                Campaign[]                  @relation("CampaignOwner")
+  campaignTargets               CampaignTarget[]            @relation("CampaignTargetCreatedBy")
+  campaignReviews               CampaignReview[]            @relation("CampaignReviewReviewedBy")
+  metricDefinitions             GrowthMetricDefinition[]    @relation("MetricDefinitionCreatedBy")
+  enteredMeasurements           GrowthMeasurement[]         @relation("MeasurementEnteredBy")
+  reviewedMeasurements          GrowthMeasurement[]         @relation("MeasurementReviewedBy")
+  ownedGrowthActions            GrowthAction[]              @relation("GrowthActionOwner")
+  createdGrowthActions          GrowthAction[]              @relation("GrowthActionCreatedBy")
+  recordedPublications          Publication[]               @relation("PublicationRecordedBy")
+  createdProductRealities       BrandProductReality[]       @relation("ProductRealityCreatedBy")
+  approvedProductRealities      BrandProductReality[]       @relation("ProductRealityApprovedBy")
+  brandBrainFieldReviews        BrandBrainFieldReview[]     @relation("BrandBrainFieldReviewUpdatedBy")
+  appliedBrandBrainFieldReviews BrandBrainFieldReview[]     @relation("BrandBrainFieldReviewAppliedBy")
+  createdAt                     DateTime                    @default(now())
+  updatedAt                     DateTime                    @updatedAt
 }
 
 model Account {
@@ -797,6 +797,7 @@ model Brand {
   productRealities           BrandProductReality[]
   brainFieldReviews          BrandBrainFieldReview[]
   contactProductInterests    ContactProductInterest[]
+  complianceObligations      ComplianceObligation[]
   createdAt                  DateTime                    @default(now())
   updatedAt                  DateTime                    @updatedAt
 }
@@ -813,27 +814,27 @@ model Sport {
 }
 
 model League {
-  id                     String                     @id @default(cuid())
-  sportId                String
-  key                    String                     @unique
-  code                   String                     @unique
-  name                   String
-  subdivision            String?
-  websiteUrl             String?
-  active                 Boolean                    @default(true)
-  foundationVersion      String?
-  foundationSource       String?
-  foundationVerifiedAt   DateTime?
-  sport                  Sport                      @relation(fields: [sportId], references: [id], onDelete: Restrict)
-  seasons                SportsSeason[]
-  teams                  Team[]
-  events                 GrowthEvent[]
-  ingestionRuns          SportsIngestionRun[]
-  externalIdentities     LeagueExternalIdentity[]
-  relevancePolicies      BrandSportsRelevance[]
-  primaryOrganization    Organization?              @relation("OrganizationPrimaryLeague")
-  createdAt              DateTime                   @default(now())
-  updatedAt              DateTime                   @updatedAt
+  id                   String                   @id @default(cuid())
+  sportId              String
+  key                  String                   @unique
+  code                 String                   @unique
+  name                 String
+  subdivision          String?
+  websiteUrl           String?
+  active               Boolean                  @default(true)
+  foundationVersion    String?
+  foundationSource     String?
+  foundationVerifiedAt DateTime?
+  sport                Sport                    @relation(fields: [sportId], references: [id], onDelete: Restrict)
+  seasons              SportsSeason[]
+  teams                Team[]
+  events               GrowthEvent[]
+  ingestionRuns        SportsIngestionRun[]
+  externalIdentities   LeagueExternalIdentity[]
+  relevancePolicies    BrandSportsRelevance[]
+  primaryOrganization  Organization?            @relation("OrganizationPrimaryLeague")
+  createdAt            DateTime                 @default(now())
+  updatedAt            DateTime                 @updatedAt
 
   @@index([sportId, active])
 }
@@ -1303,47 +1304,47 @@ model Market {
 }
 
 model Team {
-  id                     String                     @id @default(cuid())
-  key                    String                     @unique
+  id                   String                   @id @default(cuid())
+  key                  String                   @unique
   /// Stable franchise identity across renames/relocations. Prefer over display name.
-  franchiseKey           String?
-  name                   String
-  marketId               String
-  sport                  String
-  league                 String
-  leagueId               String?
-  subdivision            String?
-  abbreviation           String?
-  externalSource         String?
-  externalId             String?
-  venueName              String?
-  homeVenueId            String?
-  websiteUrl             String?
-  notes                  String?
-  active                 Boolean                    @default(true)
-  lifecycleStatus        FranchiseLifecycleStatus   @default(ACTIVE)
-  foundationVersion      String?
-  foundationSource       String?
-  foundationVerifiedAt   DateTime?
-  market                 Market                     @relation(fields: [marketId], references: [id], onDelete: Restrict)
-  canonicalLeague        League?                    @relation(fields: [leagueId], references: [id], onDelete: Restrict)
-  homeVenue              Venue?                     @relation("TeamHomeVenue", fields: [homeVenueId], references: [id], onDelete: SetNull)
-  brands                 Brand[]                    @relation("BrandTeams")
-  campaigns              Campaign[]                 @relation("TeamCampaigns")
-  organizations          Organization[]             @relation("OrganizationTeams")
-  primaryOrganization    Organization?              @relation("OrganizationPrimaryTeam")
-  opportunities          Opportunity[]              @relation("TeamOpportunities")
-  events                 GrowthEvent[]              @relation("TeamEvents")
-  homeEvents             GrowthEvent[]              @relation("GrowthEventHomeTeam")
-  awayEvents             GrowthEvent[]              @relation("GrowthEventAwayTeam")
-  activations            CampaignActivation[]
-  rosterMemberships      SeasonRosterMembership[]
-  teamDefense            TeamDefense?
-  nflDefenseEventStats   NflDefenseEventStat[]
-  externalIdentities     TeamExternalIdentity[]
-  relevancePolicies      BrandSportsRelevance[]
-  createdAt              DateTime                   @default(now())
-  updatedAt              DateTime                   @updatedAt
+  franchiseKey         String?
+  name                 String
+  marketId             String
+  sport                String
+  league               String
+  leagueId             String?
+  subdivision          String?
+  abbreviation         String?
+  externalSource       String?
+  externalId           String?
+  venueName            String?
+  homeVenueId          String?
+  websiteUrl           String?
+  notes                String?
+  active               Boolean                  @default(true)
+  lifecycleStatus      FranchiseLifecycleStatus @default(ACTIVE)
+  foundationVersion    String?
+  foundationSource     String?
+  foundationVerifiedAt DateTime?
+  market               Market                   @relation(fields: [marketId], references: [id], onDelete: Restrict)
+  canonicalLeague      League?                  @relation(fields: [leagueId], references: [id], onDelete: Restrict)
+  homeVenue            Venue?                   @relation("TeamHomeVenue", fields: [homeVenueId], references: [id], onDelete: SetNull)
+  brands               Brand[]                  @relation("BrandTeams")
+  campaigns            Campaign[]               @relation("TeamCampaigns")
+  organizations        Organization[]           @relation("OrganizationTeams")
+  primaryOrganization  Organization?            @relation("OrganizationPrimaryTeam")
+  opportunities        Opportunity[]            @relation("TeamOpportunities")
+  events               GrowthEvent[]            @relation("TeamEvents")
+  homeEvents           GrowthEvent[]            @relation("GrowthEventHomeTeam")
+  awayEvents           GrowthEvent[]            @relation("GrowthEventAwayTeam")
+  activations          CampaignActivation[]
+  rosterMemberships    SeasonRosterMembership[]
+  teamDefense          TeamDefense?
+  nflDefenseEventStats NflDefenseEventStat[]
+  externalIdentities   TeamExternalIdentity[]
+  relevancePolicies    BrandSportsRelevance[]
+  createdAt            DateTime                 @default(now())
+  updatedAt            DateTime                 @updatedAt
 
   @@unique([league, abbreviation])
   @@unique([externalSource, externalId])
@@ -1554,65 +1555,65 @@ model OpportunityRecommendation {
 }
 
 model Organization {
-  id                     String                     @id @default(cuid())
+  id                   String                    @id @default(cuid())
   /// Stable CRM key, e.g. org:team:minnesota-vikings or org:league:nfl. Independent of display name.
-  key                    String?                    @unique
-  name                   String                     @unique
-  type                   OrganizationType
-  marketId               String?
-  websiteUrl             String?
-  notes                  String?
-  primaryTeamId          String?                    @unique
-  leagueId               String?                    @unique
-  franchiseLifecycle     FranchiseLifecycleStatus?
-  foundationVersion      String?
-  foundationSource       String?
-  foundationVerifiedAt   DateTime?
-  market                 Market?                    @relation(fields: [marketId], references: [id], onDelete: SetNull)
-  primaryTeam            Team?                      @relation("OrganizationPrimaryTeam", fields: [primaryTeamId], references: [id], onDelete: SetNull)
-  league                 League?                    @relation("OrganizationPrimaryLeague", fields: [leagueId], references: [id], onDelete: SetNull)
-  teams                  Team[]                     @relation("OrganizationTeams")
-  relevantBrands         Brand[]                    @relation("BrandOrganizations")
-  campaigns              Campaign[]                 @relation("CampaignOrganizations")
-  contacts               Contact[]
-  relationships          Relationship[]
-  employmentHistory      ContactEmployment[]
-  createdAt              DateTime                   @default(now())
-  updatedAt              DateTime                   @updatedAt
+  key                  String?                   @unique
+  name                 String                    @unique
+  type                 OrganizationType
+  marketId             String?
+  websiteUrl           String?
+  notes                String?
+  primaryTeamId        String?                   @unique
+  leagueId             String?                   @unique
+  franchiseLifecycle   FranchiseLifecycleStatus?
+  foundationVersion    String?
+  foundationSource     String?
+  foundationVerifiedAt DateTime?
+  market               Market?                   @relation(fields: [marketId], references: [id], onDelete: SetNull)
+  primaryTeam          Team?                     @relation("OrganizationPrimaryTeam", fields: [primaryTeamId], references: [id], onDelete: SetNull)
+  league               League?                   @relation("OrganizationPrimaryLeague", fields: [leagueId], references: [id], onDelete: SetNull)
+  teams                Team[]                    @relation("OrganizationTeams")
+  relevantBrands       Brand[]                   @relation("BrandOrganizations")
+  campaigns            Campaign[]                @relation("CampaignOrganizations")
+  contacts             Contact[]
+  relationships        Relationship[]
+  employmentHistory    ContactEmployment[]
+  createdAt            DateTime                  @default(now())
+  updatedAt            DateTime                  @updatedAt
 
   @@index([marketId, type])
   @@index([type, franchiseLifecycle])
 }
 
 model Contact {
-  id                  String                   @id @default(cuid())
-  name                String
-  title               String?
+  id                String                   @id @default(cuid())
+  name              String
+  title             String?
   /// Suggested department taxonomy (Fan Engagement, etc.) or a custom value.
-  department          String?
-  seniority           ContactSeniority         @default(UNKNOWN)
-  organizationId      String?
-  email               String?
-  phone               String?
-  socialHandle        String?
+  department        String?
+  seniority         ContactSeniority         @default(UNKNOWN)
+  organizationId    String?
+  email             String?
+  phone             String?
+  socialHandle      String?
   /// Legacy/general profile URL. Prefer linkedInUrl for LinkedIn.
-  profileUrl          String?
-  linkedInUrl         String?
+  profileUrl        String?
+  linkedInUrl       String?
   /// How contact info was obtained (manual entry, referral, public page, etc.). No scraping.
-  informationSource   String?
-  lastVerifiedAt      DateTime?
-  notes               String?                  @db.Text
+  informationSource String?
+  lastVerifiedAt    DateTime?
+  notes             String?                  @db.Text
   /// Free-text contact preferences (channel, timing). Not automated enforcement beyond doNotContact.
-  preferences         String?                  @db.Text
-  doNotContact        Boolean                  @default(false)
-  employmentStatus    ContactEmploymentStatus  @default(UNKNOWN)
-  organization        Organization?            @relation(fields: [organizationId], references: [id], onDelete: SetNull)
-  relationships       Relationship[]
-  activities          RelationshipActivity[]
-  employmentHistory   ContactEmployment[]
-  productInterests    ContactProductInterest[]
-  createdAt           DateTime                 @default(now())
-  updatedAt           DateTime                 @updatedAt
+  preferences       String?                  @db.Text
+  doNotContact      Boolean                  @default(false)
+  employmentStatus  ContactEmploymentStatus  @default(UNKNOWN)
+  organization      Organization?            @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  relationships     Relationship[]
+  activities        RelationshipActivity[]
+  employmentHistory ContactEmployment[]
+  productInterests  ContactProductInterest[]
+  createdAt         DateTime                 @default(now())
+  updatedAt         DateTime                 @updatedAt
 
   @@index([organizationId, name])
   @@index([doNotContact, organizationId])
@@ -1622,19 +1623,19 @@ model Contact {
 
 /// Historical and current organizational affiliations. Changing Contact.organizationId should append history, not erase it.
 model ContactEmployment {
-  id             String        @id @default(cuid())
+  id             String       @id @default(cuid())
   contactId      String
   organizationId String
   title          String?
   department     String?
-  isCurrent      Boolean       @default(false)
+  isCurrent      Boolean      @default(false)
   startedAt      DateTime?
   endedAt        DateTime?
   notes          String?
-  contact        Contact       @relation(fields: [contactId], references: [id], onDelete: Cascade)
-  organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  createdAt      DateTime      @default(now())
-  updatedAt      DateTime      @updatedAt
+  contact        Contact      @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
 
   @@index([contactId, isCurrent])
   @@index([organizationId, endedAt])
@@ -2541,35 +2542,35 @@ model GrowthAction {
 
 /// Revision-controlled verified product reality for marketing claims. DRAFT is never treated as verified fact in generation.
 model BrandProductReality {
-  id                          String             @id @default(cuid())
-  brandId                     String
-  revision                    Int
-  status                      GrowthRecordStatus @default(DRAFT)
-  readiness                   ProductReadiness   @default(DEVELOPMENT)
-  verifiedCapabilities        String[]           @default([])
-  knownLimitations            String[]           @default([])
-  proposedFutureCapabilities  String[]           @default([])
-  unverifiedClaims            String[]           @default([])
-  publicParticipationAvailable Boolean           @default(false)
-  publicParticipationNotes    String?            @db.Text
+  id                           String               @id @default(cuid())
+  brandId                      String
+  revision                     Int
+  status                       GrowthRecordStatus   @default(DRAFT)
+  readiness                    ProductReadiness     @default(DEVELOPMENT)
+  verifiedCapabilities         String[]             @default([])
+  knownLimitations             String[]             @default([])
+  proposedFutureCapabilities   String[]             @default([])
+  unverifiedClaims             String[]             @default([])
+  publicParticipationAvailable Boolean              @default(false)
+  publicParticipationNotes     String?              @db.Text
   /// JSON array of { url, label, purpose, verifiedAt }
-  verifiedDestinations        Json?
-  approvedCtas                String[]           @default([])
-  trustedDataSources          String[]           @default([])
-  verifiedAt                  DateTime?
-  evidence                    Json?
-  notes                       String?            @db.Text
-  createdById                 String?
-  approvedById                String?
-  approvedAt                  DateTime?
-  supersedesId                String?            @unique
-  brand                       Brand              @relation(fields: [brandId], references: [id], onDelete: Cascade)
-  createdBy                   User?              @relation("ProductRealityCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
-  approvedBy                  User?              @relation("ProductRealityApprovedBy", fields: [approvedById], references: [id], onDelete: SetNull)
-  supersedes                  BrandProductReality? @relation("ProductRealityLineage", fields: [supersedesId], references: [id], onDelete: Restrict)
-  supersededBy                BrandProductReality? @relation("ProductRealityLineage")
-  createdAt                   DateTime           @default(now())
-  updatedAt                   DateTime           @updatedAt
+  verifiedDestinations         Json?
+  approvedCtas                 String[]             @default([])
+  trustedDataSources           String[]             @default([])
+  verifiedAt                   DateTime?
+  evidence                     Json?
+  notes                        String?              @db.Text
+  createdById                  String?
+  approvedById                 String?
+  approvedAt                   DateTime?
+  supersedesId                 String?              @unique
+  brand                        Brand                @relation(fields: [brandId], references: [id], onDelete: Cascade)
+  createdBy                    User?                @relation("ProductRealityCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  approvedBy                   User?                @relation("ProductRealityApprovedBy", fields: [approvedById], references: [id], onDelete: SetNull)
+  supersedes                   BrandProductReality? @relation("ProductRealityLineage", fields: [supersedesId], references: [id], onDelete: Restrict)
+  supersededBy                 BrandProductReality? @relation("ProductRealityLineage")
+  createdAt                    DateTime             @default(now())
+  updatedAt                    DateTime             @updatedAt
 
   @@unique([brandId, revision])
   @@index([brandId, status])
@@ -2578,25 +2579,116 @@ model BrandProductReality {
 
 /// Field-level Brand Brain V2 owner review decisions. Does not mutate Brand Brain until a separate approved write step.
 model BrandBrainFieldReview {
-  id              String                   @id @default(cuid())
-  brandId         String
-  fieldKey        String
-  existingValue   String?                  @db.Text
-  proposedValue   String?                  @db.Text
-  reason          String?                  @db.Text
-  verificationDependency String?           @db.Text
-  decision        BrandBrainReviewDecision @default(PENDING)
+  id                     String                   @id @default(cuid())
+  brandId                String
+  fieldKey               String
+  existingValue          String?                  @db.Text
+  proposedValue          String?                  @db.Text
+  reason                 String?                  @db.Text
+  verificationDependency String?                  @db.Text
+  decision               BrandBrainReviewDecision @default(PENDING)
   /// Set when an explicit owner Apply writes this row onto Brand. Never set by decision alone.
-  appliedAt       DateTime?
-  appliedById     String?
-  appliedBrandVersion Int?
-  updatedById     String?
-  brand           Brand                    @relation(fields: [brandId], references: [id], onDelete: Cascade)
-  updatedBy       User?                    @relation("BrandBrainFieldReviewUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
-  appliedBy       User?                    @relation("BrandBrainFieldReviewAppliedBy", fields: [appliedById], references: [id], onDelete: SetNull)
-  createdAt       DateTime                 @default(now())
-  updatedAt       DateTime                 @updatedAt
+  appliedAt              DateTime?
+  appliedById            String?
+  appliedBrandVersion    Int?
+  updatedById            String?
+  brand                  Brand                    @relation(fields: [brandId], references: [id], onDelete: Cascade)
+  updatedBy              User?                    @relation("BrandBrainFieldReviewUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  appliedBy              User?                    @relation("BrandBrainFieldReviewAppliedBy", fields: [appliedById], references: [id], onDelete: SetNull)
+  createdAt              DateTime                 @default(now())
+  updatedAt              DateTime                 @updatedAt
 
   @@unique([brandId, fieldKey])
   @@index([brandId, decision])
+}
+
+// -----------------------------------------------------------------------------
+// Corporate Compliance & Renewals (V1, additive)
+// -----------------------------------------------------------------------------
+
+enum ComplianceCategory {
+  CORPORATE_REGISTRATION
+  ASSUMED_NAME
+  TAX
+  ACCOUNTING
+  PATENT
+  TRADEMARK
+  DOMAIN
+  INSURANCE
+  LICENSE_CONTRACT
+  OTHER
+}
+
+/// UPCOMING, DUE_SOON and OVERDUE are derived from the due date at read time.
+/// Open occurrences are persisted as UPCOMING.
+enum ComplianceStatus {
+  UPCOMING
+  DUE_SOON
+  OVERDUE
+  COMPLETED
+  NEEDS_VERIFICATION
+  NOT_APPLICABLE
+}
+
+enum ComplianceRecurrence {
+  ONE_TIME
+  MONTHLY
+  QUARTERLY
+  ANNUAL
+  CUSTOM
+}
+
+model ComplianceObligation {
+  id                       String                 @id @default(cuid())
+  /// Stable key for idempotent seeding; null for records created in the UI.
+  key                      String?                @unique
+  title                    String
+  description              String?
+  category                 ComplianceCategory
+  /// Null means company-wide (SNG Labs LLC).
+  brandId                  String?
+  brand                    Brand?                 @relation(fields: [brandId], references: [id], onDelete: SetNull)
+  jurisdiction             String?
+  authority                String?
+  filingReference          String?
+  recurrence               ComplianceRecurrence   @default(ONE_TIME)
+  /// Months between occurrences when recurrence is CUSTOM.
+  recurrenceIntervalMonths Int?
+  filingFeeCents           Int?
+  responsibleParty         String?
+  officialUrl              String?
+  notes                    String?
+  documentReferences       String[]               @default([])
+  active                   Boolean                @default(true)
+  occurrences              ComplianceOccurrence[]
+  createdAt                DateTime               @default(now())
+  updatedAt                DateTime               @updatedAt
+
+  @@index([category])
+  @@index([brandId])
+}
+
+model ComplianceOccurrence {
+  id                    String                @id @default(cuid())
+  obligationId          String
+  obligation            ComplianceObligation  @relation(fields: [obligationId], references: [id], onDelete: Cascade)
+  periodLabel           String?
+  /// Central calendar date stored as Central midnight; null when unknown.
+  dueDate               DateTime?
+  status                ComplianceStatus      @default(UPCOMING)
+  verifiedAt            DateTime?
+  verificationSource    String?
+  completedAt           DateTime?
+  confirmationReference String?
+  feePaidCents          Int?
+  notes                 String?
+  /// The occurrence whose completion generated this one; unique so a completion yields at most one successor.
+  generatedFromId       String?               @unique
+  generatedFrom         ComplianceOccurrence? @relation("ComplianceOccurrenceSuccession", fields: [generatedFromId], references: [id], onDelete: SetNull)
+  generatedNext         ComplianceOccurrence? @relation("ComplianceOccurrenceSuccession")
+  createdAt             DateTime              @default(now())
+  updatedAt             DateTime              @updatedAt
+
+  @@unique([obligationId, dueDate])
+  @@index([status, dueDate])
 }
