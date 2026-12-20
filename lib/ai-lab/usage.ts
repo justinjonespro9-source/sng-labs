@@ -40,10 +40,7 @@ export function getGenerationLimits() {
 }
 
 export function isGenerationExplicitlyEnabled() {
-  const flag = process.env.AI_GENERATION_ENABLED?.trim().toLowerCase();
-  if (flag === "false" || flag === "0" || flag === "off") return false;
-  // Default: enabled only when key+model present; explicit false disables even if keys exist.
-  return true;
+  return process.env.AI_GENERATION_ENABLED?.trim().toLowerCase() === "true";
 }
 
 export function usageFromProviderPayload(payload: { usage?: { input_tokens?: number; output_tokens?: number; total_tokens?: number } } | null): TokenUsage {

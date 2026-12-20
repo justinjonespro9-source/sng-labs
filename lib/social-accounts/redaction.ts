@@ -1,9 +1,10 @@
 const secretKeyPattern = /(access.?token|refresh.?token|id.?token|client.?secret|signing.?secret|webhook.?url|authorization|cookie|password|credential)/i;
 const bearerPattern = /\bBearer\s+[A-Za-z0-9._~+/=-]+/gi;
 const webhookPattern = /https:\/\/(?:discord(?:app)?\.com)\/api\/webhooks\/[^\s"']+/gi;
+const openAiKeyPattern = /\bsk-(?:proj-|svcacct-|admin-)?[A-Za-z0-9_-]{20,}/g;
 
 export function redactSecretText(value: string) {
-  return value.replace(bearerPattern, "Bearer [REDACTED]").replace(webhookPattern, "[REDACTED_WEBHOOK]");
+  return value.replace(bearerPattern, "Bearer [REDACTED]").replace(webhookPattern, "[REDACTED_WEBHOOK]").replace(openAiKeyPattern, "[REDACTED_KEY]");
 }
 
 export function redactSocialSecrets(value: unknown): unknown {

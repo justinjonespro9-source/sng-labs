@@ -1,5 +1,7 @@
-import type { Prisma } from "@prisma/client";
+import type { Prisma, SocialPlatform } from "@prisma/client";
 import { generatedExecutionSchema } from "./schema";
+
+const SOCIAL_CHANNELS = new Set<string>(["X", "LINKEDIN", "INSTAGRAM", "TIKTOK", "FACEBOOK"]);
 
 export type DraftableRun = {
   status: string;
@@ -41,8 +43,15 @@ export async function createDraftFromGenerationRun(tx: Prisma.TransactionClient,
     update: { objective, hook: output.editorialAngle, rationale: `${output.reason}\n\nWhy now: ${output.whyNow}`, suggestedVisual: output.visualBrief || null },
     create: { opportunityId: run.opportunityId!, brandId: run.brandId!, objective, hook: output.editorialAngle, rationale: `${output.reason}\n\nWhy now: ${output.whyNow}`, suggestedVisual: output.visualBrief || null },
   });
+  const destination = SOCIAL_CHANNELS.has(run.channel)
+    ? await tx.socialAccount.findFirst({
+        where: { brandId: run.brandId!, platform: run.channel as SocialPlatform, publisherProvider: "BUFFER", publisherExternalId: { not: null }, publisherVerifiedAt: { not: null } },
+        select: { id: true },
+      })
+    : null;
   const draft = await tx.contentDraft.create({ data: {
     brandAngleId: angle.id,
+    socialAccountId: destination?.id ?? null,
     status: "DRAFT",
     objective,
     hook: output.editorialAngle,

@@ -59,7 +59,9 @@ function ownerEnteredMetadataPresent(account: SeedableAccount) {
 export async function seedSocialDeskInventory(
   db: PrismaClient,
   destinations: readonly SocialInventoryDestination[] = socialDeskInventoryDestinations,
+  options: { updateBrandPriority?: boolean } = {},
 ): Promise<InventorySeedReport> {
+  const updateBrandPriority = options.updateBrandPriority !== false;
   const { summarizeInventory } = await import("./inventory-definitions");
   const report: InventorySeedReport = {
     brandsUpdated: 0,
@@ -83,7 +85,7 @@ export async function seedSocialDeskInventory(
       report.brandsMissing.push(item.brandKey);
       continue;
     }
-    if (brand.socialDeskPriority !== item.priority) {
+    if (updateBrandPriority && brand.socialDeskPriority !== item.priority) {
       await db.brand.update({ where: { id: brand.id }, data: { socialDeskPriority: item.priority } });
       report.brandsUpdated += 1;
     }

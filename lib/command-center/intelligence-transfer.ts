@@ -104,7 +104,7 @@ export function summarizePlan(actions: TransferAction[], dryRun: boolean): Trans
 export async function planAndApplyIntelligenceTransfer(
   db: PrismaClient,
   payload: IntelligenceExport,
-  options: { dryRun: boolean; forceSupersedeCurrent?: boolean; importBatchId?: string },
+  options: { dryRun: boolean; forceSupersedeCurrent?: boolean; importBatchId?: string; syncBrandKeys?: string[] },
 ): Promise<TransferPlan> {
   if (payload.schemaVersion !== 1) throw new Error(`Unsupported export schemaVersion ${payload.schemaVersion}`);
   const actions: TransferAction[] = [];
@@ -117,6 +117,10 @@ export async function planAndApplyIntelligenceTransfer(
       const existing = await tx.brand.findUnique({ where: { key: brand.key } });
       const data = pickBrandData(brand);
       if (!existing) {
+        if (options.syncBrandKeys && !options.syncBrandKeys.includes(brand.key)) {
+          actions.push({ entity: "Brand", key: brand.key, op: "conflict", reason: "Brand key missing on target and outside the selective import scope" });
+          continue;
+        }
         actions.push({ entity: "Brand", key: brand.key, op: "create", reason: "Brand key missing on target" });
         if (!options.dryRun) {
           const created = await tx.brand.create({
@@ -134,6 +138,10 @@ export async function planAndApplyIntelligenceTransfer(
 
       const changed = BRAND_SYNC_FIELDS.some((field) => stableJson(existing[field as keyof typeof existing]) !== stableJson(brand[field]));
       brandKeyToTargetId[brand.key] = existing.id;
+      if (options.syncBrandKeys && !options.syncBrandKeys.includes(brand.key)) {
+        actions.push({ entity: "Brand", key: brand.key, op: "skip", reason: "Brand is outside the selective import scope" });
+        continue;
+      }
       if (!changed) {
         actions.push({ entity: "Brand", key: brand.key, op: "skip", reason: "Brand Brain fields already match export" });
         continue;
@@ -508,12 +516,13 @@ export async function planAndApplyIntelligenceTransfer(
   if (options.dryRun) {
     await run(db);
   } else {
+    // Neon round-trips make the default 5s interactive transaction too short for a full import.
     await db.$transaction(async (tx) => {
       await run(tx);
       if (actions.some((action) => action.op === "conflict")) {
         throw new Error("Validation conflicts detected; transaction rolled back");
       }
-    });
+    }, { maxWait: 10_000, timeout: 120_000 });
   }
 
   const plan = summarizePlan(actions, options.dryRun);

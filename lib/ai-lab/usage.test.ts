@@ -16,9 +16,14 @@ describe("AI usage safeguards", () => {
     expect(estimateCostUsd(1_000_000, 500_000)).toBe(2);
   });
 
-  it("respects explicit generation disable flag", () => {
-    process.env.AI_GENERATION_ENABLED = "false";
+  it("keeps generation disabled unless AI_GENERATION_ENABLED is exactly true", () => {
     expect(isGenerationExplicitlyEnabled()).toBe(false);
+    for (const value of ["false", "0", "off", "", "yes", "1", "enabled"]) {
+      process.env.AI_GENERATION_ENABLED = value;
+      expect(isGenerationExplicitlyEnabled()).toBe(false);
+    }
+    process.env.AI_GENERATION_ENABLED = " TRUE ";
+    expect(isGenerationExplicitlyEnabled()).toBe(true);
   });
 
   it("exposes configurable limits", () => {

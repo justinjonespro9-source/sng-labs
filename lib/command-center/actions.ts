@@ -16,6 +16,7 @@ import type { FormActionState } from "@/lib/growth/form-state";
 import { isSchedulableDestination, validateProfileUrl } from "@/lib/growth/manual-publication";
 import { relationshipOperatingGaps } from "@/lib/growth/relationships";
 import { calendarDayKey, parseCentralInput } from "@/lib/growth/time";
+import { assertNotProviderLocked, currentContentHash } from "@/lib/publishing/buffer/store";
 
 const text = z.string().trim().min(1).max(500);
 const optionalText = z.string().trim().max(5000).optional().transform((value) => value || null);
@@ -312,17 +313,20 @@ export async function updateDraftStatus(draftId: string, formData: FormData) {
   const comment = String(formData.get("comment") || "").trim() || null;
   if (status === "REVISION_REQUESTED" && !comment) throw new Error("Revision notes are required");
   await prisma.$transaction(async (tx) => {
-    const current = await tx.contentDraft.findUnique({ where: { id: draftId }, select: { status: true, publication: { select: { id: true } } } });
+    const current = await tx.contentDraft.findUnique({ where: { id: draftId }, select: { status: true, body: true, socialAccountId: true, publication: { select: { id: true, providerState: true } }, media: { include: { mediaAsset: true } } } });
     if (!current) throw new Error("Content not found");
     assertContentTransition(current.status as ContentStatus, status);
+    if (status === "ARCHIVED") assertNotProviderLocked(current.publication);
     const action = status === "NEEDS_REVIEW"
       ? current.status === "REVISION_REQUESTED" ? "content.resubmit_review" : "content.submit_review"
       : `content.${status.toLowerCase()}`;
+    const contentHash = status === "APPROVED" ? currentContentHash(current) : null;
     await tx.contentDraft.update({ where: { id: draftId }, data: { status } });
     if (status === "ARCHIVED" && current.publication) await tx.publication.update({ where: { draftId }, data: { status: "CANCELLED" } });
-    if (["APPROVED", "REVISION_REQUESTED", "REJECTED"].includes(status)) await tx.approval.create({ data: { draftId, reviewerId: user.id, decision: status as "APPROVED" | "REVISION_REQUESTED" | "REJECTED", comment } });
-    await tx.auditEvent.create({ data: { actorId: user.id, action, entityType: "ContentDraft", entityId: draftId, metadata: { previousStatus: current.status, nextStatus: status, ...(comment ? { comment } : {}) } } });
+    if (["APPROVED", "REVISION_REQUESTED", "REJECTED"].includes(status)) await tx.approval.create({ data: { draftId, reviewerId: user.id, decision: status as "APPROVED" | "REVISION_REQUESTED" | "REJECTED", comment, contentHash } });
+    await tx.auditEvent.create({ data: { actorId: user.id, action, entityType: "ContentDraft", entityId: draftId, metadata: { previousStatus: current.status, nextStatus: status, ...(contentHash ? { contentHash } : {}), ...(comment ? { comment } : {}) } } });
   });
+  revalidatePath(`/command-center/queue/${draftId}/desk`);
   revalidatePath("/command-center/queue");
   revalidatePath("/command-center");
 }
@@ -336,6 +340,7 @@ export async function updateContentDraft(draftId: string, formData: FormData) {
   await prisma.$transaction(async (tx) => {
     const current = await tx.contentDraft.findUnique({ where: { id: draftId }, include: { brandAngle: true, socialAccount: true, publication: true } });
     if (!current) throw new Error("Content not found");
+    assertNotProviderLocked(current.publication);
     const brand = await tx.brand.findFirst({ where: { id: input.brandId, ...crmBrandSelectorWhere }, select: { id: true } });
     if (!brand) throw new Error("Choose a canonical portfolio brand");
     if (input.socialAccountId) {
@@ -343,7 +348,8 @@ export async function updateContentDraft(draftId: string, formData: FormData) {
       if (!account || !isSchedulableDestination(account, input.brandId)) throw new Error("Choose a connected or manually verified account owned by the selected brand");
     }
     const nextSubstantive = { brandId: input.brandId, objective: input.objective, hook: input.hook, rationale: input.rationale, body: input.body, visualBrief: input.visualBrief, callToAction: input.callToAction };
-    const substantiveChange = hasSubstantiveContentChange({ brandId: current.brandAngle.brandId, objective: current.objective, hook: current.hook, rationale: current.rationale, body: current.body, visualBrief: current.visualBrief, callToAction: current.callToAction }, nextSubstantive);
+    const destinationChanged = (current.socialAccountId ?? null) !== (input.socialAccountId ?? null);
+    const substantiveChange = destinationChanged || hasSubstantiveContentChange({ brandId: current.brandAngle.brandId, objective: current.objective, hook: current.hook, rationale: current.rationale, body: current.body, visualBrief: current.visualBrief, callToAction: current.callToAction }, nextSubstantive);
     const nextStatus = statusAfterContentEdit(current.status as ContentStatus, substantiveChange);
     let brandAngleId = current.brandAngleId;
     if (current.brandAngle.brandId !== input.brandId) {
@@ -360,8 +366,10 @@ export async function updateContentDraft(draftId: string, formData: FormData) {
   });
   revalidatePath("/command-center/queue");
   revalidatePath(`/command-center/queue/${draftId}/edit`);
+  revalidatePath(`/command-center/queue/${draftId}/desk`);
   revalidatePath("/command-center");
-  redirect(`/command-center/queue?updated=${draftId}`);
+  const deskReturn = `/command-center/queue/${draftId}/desk`;
+  redirect(formData.get("returnTo") === deskReturn ? `${deskReturn}?saved=1` : `/command-center/queue?updated=${draftId}`);
 }
 
 export async function deleteContentDraft(draftId: string) {
@@ -383,8 +391,9 @@ export async function scheduleDraft(draftId: string, formData: FormData) {
   const scheduledFor = parseCentralInput(formData.get("scheduledFor"));
   if (!scheduledFor) throw new Error("A publish time is required");
   await prisma.$transaction(async (tx) => {
-    const draft = await tx.contentDraft.findUnique({ where: { id: draftId }, include: { brandAngle: { select: { brandId: true } } } });
+    const draft = await tx.contentDraft.findUnique({ where: { id: draftId }, include: { brandAngle: { select: { brandId: true } }, publication: { select: { providerState: true } } } });
     if (!draft) throw new Error("Content not found");
+    assertNotProviderLocked(draft.publication);
     assertContentTransition(draft.status as ContentStatus, "READY");
     const account = await tx.socialAccount.findUnique({ where: { id: socialAccountId } });
     if (!account || !isSchedulableDestination(account, draft.brandAngle.brandId)) throw new Error("A connected or manually verified social account for this brand is required");
@@ -399,8 +408,9 @@ export async function scheduleDraft(draftId: string, formData: FormData) {
 export async function unscheduleDraft(draftId: string) {
   const user = await requireEditor();
   await prisma.$transaction(async (tx) => {
-    const draft = await tx.contentDraft.findUnique({ where: { id: draftId }, select: { status: true, publication: { select: { id: true } } } });
+    const draft = await tx.contentDraft.findUnique({ where: { id: draftId }, select: { status: true, publication: { select: { id: true, providerState: true } } } });
     if (!draft) throw new Error("Content not found");
+    assertNotProviderLocked(draft.publication);
     assertContentTransition(draft.status as ContentStatus, "APPROVED");
     await tx.contentDraft.update({ where: { id: draftId }, data: { status: "APPROVED", scheduledFor: null } });
     if (draft.publication) await tx.publication.update({ where: { draftId }, data: { status: "CANCELLED", scheduledFor: null } });
@@ -636,7 +646,20 @@ export async function updateSocialAccountRegistry(accountId: string, formData: F
       throw new Error("Live connection is not available in Phase 1. Leave connection as Not connected (or use manual publishing records after identity verification).");
     }
 
-    const nextPublishingEnabled = publishingEnabled && intendedPublishingMethod === "MANUAL";
+    const bufferMapped = current.publisherProvider === "BUFFER" && Boolean(current.publisherVerifiedAt);
+    if (
+      bufferMapped &&
+      (publisherProvider !== current.publisherProvider ||
+        publisherExternalId !== current.publisherExternalId ||
+        handle !== current.handle ||
+        connectionStatus !== current.connectionStatus ||
+        intendedPublishingMethod !== current.intendedPublishingMethod ||
+        existenceStatus !== current.existenceStatus)
+    ) {
+      throw new Error("This account is mapped to a Buffer channel. Unmap it on the Buffer page before changing provider, channel, handle, connection, method or existence.");
+    }
+
+    const nextPublishingEnabled = bufferMapped ? current.publishingEnabled : publishingEnabled && intendedPublishingMethod === "MANUAL";
 
     await prisma.socialAccount.update({
       where: { id: accountId },
