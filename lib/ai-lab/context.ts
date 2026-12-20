@@ -7,6 +7,7 @@ import { contextCompatibility } from "@/lib/ai-lab/compatibility";
 import { AI_LAB_GENERATION_VERSION, type GenerationInput } from "@/lib/ai-lab/schema";
 import { buildStrategySnapshot } from "@/lib/ai-lab/strategy";
 import { buildProductRealitySnapshot, publicCtaCandidates, verifiedDestinationUrls } from "@/lib/product-reality/snapshot";
+import { isPublishPlatform, platformRequirementsForContext } from "@/lib/publishing/platform-rules";
 
 const decimal = (value: Prisma.Decimal | null) => (value === null ? null : Number(value));
 const metricSelect = { id: true, key: true, version: true, label: true, unit: true } as const;
@@ -182,7 +183,43 @@ export async function resolveGenerationContext(input: GenerationInput) {
     audience: input.audienceSegment || activation?.audienceSegment || campaign?.primaryAudience || null,
     relationship: relationship ? { id: relationship.id, name: relationship.name, stage: relationship.stage, summary: relationship.summary, organization: { id: relationship.organization.id, name: relationship.organization.name, type: relationship.organization.type, market: relationship.organization.market, teams: relationship.organization.teams, relevantBrands: relationship.organization.relevantBrands }, contact: relationship.contact, campaign: relationship.campaign, campaignIds: relationshipCampaignIds, nextAction: relationship.nextAction, relevantBrands: relationship.relevantBrands, activations: relationship.activations } : null,
     operatorContext: input.operatorContext ? { text: input.operatorContext, trust: input.operatorContextTrust } : null,
+    platformRequirements: isPublishPlatform(input.channel) ? platformRequirementsForContext([input.channel])[0] : null,
+    publishingRestrictions: publishingRestrictionsFor(brand.key),
+    recentContent: await loadRecentContent(brand.id),
     strategy,
     compatibilityWarnings: compatibility.warnings,
+  };
+}
+
+/** Deterministic publishing rules the generator must respect; the same checks hard-block authorization. */
+export function publishingRestrictionsFor(brandKey: string) {
+  const shared = [
+    "Never invent sporting events, scores, statistics, schedules, market figures, product capabilities, partnerships, inventory, offers or promotions.",
+    "Only link to CURRENT Product Reality verified destinations; any other URL blocks publication.",
+    "Offers, discounts, giveaways and partnership/sponsorship language are blocked unless a verified record exists.",
+  ];
+  if (brandKey === "exactstat") {
+    return [
+      ...shared,
+      "ExactStat is a Demo $ simulation, not a sportsbook. Label any dollar amount as Demo $ / simulated.",
+      "Never use real-money, deposit, withdrawal, cash-out, sportsbook or guaranteed-return language.",
+      "Never imply real customer winnings or live wagering.",
+      "Market facts (lines, pools, results) must come from verified ExactStat records supplied in the Opportunity, Event or OPERATOR_SUPPLIED context; otherwise return NEEDS_MORE_CONTEXT.",
+      "Respect CURRENT Product Reality participation availability: when public participation is unavailable, invite social predictions/discussion only.",
+    ];
+  }
+  return [...shared, "Verify CURRENT Product Reality readiness before any promotional or availability claim; without it, keep content editorial or social."];
+}
+
+async function loadRecentContent(brandId: string) {
+  const drafts = await prisma.contentDraft.findMany({
+    where: { brandAngle: { brandId }, status: { in: ["APPROVED", "READY", "PUBLISHED"] } },
+    orderBy: { updatedAt: "desc" },
+    take: 8,
+    select: { status: true, hook: true, body: true, updatedAt: true, socialAccount: { select: { platform: true } }, publication: { select: { status: true, publishedAt: true } } },
+  });
+  return {
+    note: "Recent approved/published content for this brand. Avoid repeating hooks or angles; this is not verified fact about events or markets." as const,
+    items: drafts.map((draft) => ({ status: draft.status, platform: draft.socialAccount?.platform ?? null, hook: draft.hook, excerpt: draft.body.slice(0, 280), publishedAt: draft.publication?.publishedAt?.toISOString() ?? null, updatedAt: draft.updatedAt.toISOString() })),
   };
 }

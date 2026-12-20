@@ -70,9 +70,10 @@ export default async function SocialAccountsPage({ searchParams }: { searchParam
     <div>
       <PageHeader
         title="Social Accounts"
-        description="Canonical portfolio registry. Existence, manual identity verification, provider authorization, and publishing permission remain separate. Live Buffer/Discord publishing stays disabled."
+        description="Canonical portfolio registry. Existence, manual identity verification, provider authorization, and publishing permission remain separate. Buffer publishing is limited to three Owner-mapped pilot channels with per-post authorization."
       >
         <div className="flex flex-wrap gap-2">
+          <Link href="/command-center/social-accounts/buffer" className="rounded-lg border border-white/10 px-3 py-2 text-xs text-[#8f9391]">Buffer pilot</Link>
           <Link href="/command-center/social-accounts" className={`rounded-lg border px-3 py-2 text-xs ${view === "matrix" && !showAdd ? "border-[#b8d4c8]/40 text-[#b8d4c8]" : "border-white/10 text-[#8f9391]"}`}>Portfolio Matrix</Link>
           <Link href="/command-center/social-accounts?view=list" className={`rounded-lg border px-3 py-2 text-xs ${view === "list" && !showAdd ? "border-[#b8d4c8]/40 text-[#b8d4c8]" : "border-white/10 text-[#8f9391]"}`}>Account Management</Link>
           <Link href="/command-center/social-accounts?view=list&add=1" className="rounded-lg bg-[#b8d4c8] px-3 py-2 text-xs font-semibold text-[#07100c]">Add destination</Link>

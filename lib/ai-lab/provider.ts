@@ -27,7 +27,7 @@ export function getAiProviderAvailability() {
     hasKey,
     limits,
     disabledReason: !enabled
-      ? "AI_GENERATION_ENABLED is off"
+      ? "AI generation is off (set AI_GENERATION_ENABLED=true to enable)"
       : !hasKey || !model
         ? "OPENAI_API_KEY and AI_MODEL are required"
         : null,

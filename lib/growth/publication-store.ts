@@ -2,12 +2,14 @@ import { Prisma, type PrismaClient } from "@prisma/client";
 import { assertContentTransition, type ContentStatus } from "../command-center/content-workflow";
 import { assertManualConfirmable, manualDestinationGaps, validatePublishedAt, validatePublishedUrl, type SocialPlatform } from "./manual-publication";
 import { withSerializableRetry } from "./tx";
+import { assertNotProviderLocked } from "../publishing/buffer/store";
 
 export async function prepareManualHandoffTx(db: PrismaClient, input: { draftId: string; socialAccountId: string; plannedFor: Date | null; actorId: string | null }) {
   return db.$transaction(async (tx) => {
     const draft = await tx.contentDraft.findUnique({ where: { id: input.draftId }, include: { brandAngle: { select: { brandId: true } }, publication: true, approvals: { orderBy: { createdAt: "desc" }, take: 1 } } });
     if (!draft) throw new Error("Content not found");
     if (draft.publication?.status === "PUBLISHED") throw new Error("This content is already PUBLISHED");
+    assertNotProviderLocked(draft.publication);
     if (draft.approvals[0]?.decision !== "APPROVED") throw new Error("Content needs a current approval before handoff");
     if (draft.status === "APPROVED") assertContentTransition(draft.status as ContentStatus, "READY");
     else if (draft.status !== "READY") throw new Error(`Only APPROVED content can be handed off (currently ${draft.status})`);
@@ -18,7 +20,7 @@ export async function prepareManualHandoffTx(db: PrismaClient, input: { draftId:
     await tx.contentDraft.update({ where: { id: draft.id }, data: { status: "READY", socialAccountId: account.id, scheduledFor: input.plannedFor } });
     await tx.publication.upsert({
       where: { draftId: draft.id },
-      update: { socialAccountId: account.id, scheduledFor: input.plannedFor, status: "READY", method: "MANUAL", failureReason: null },
+      update: { socialAccountId: account.id, scheduledFor: input.plannedFor, status: "READY", method: "MANUAL", failureReason: null, provider: null, providerState: null, providerPostId: null, submissionKey: null },
       create: { draftId: draft.id, socialAccountId: account.id, scheduledFor: input.plannedFor, status: "READY", method: "MANUAL" },
     });
     await tx.auditEvent.create({ data: { actorId: input.actorId, action: "content.manual_handoff", entityType: "ContentDraft", entityId: draft.id, metadata: { socialAccountId: account.id, platform: account.platform, plannedFor: input.plannedFor?.toISOString() ?? null } } });

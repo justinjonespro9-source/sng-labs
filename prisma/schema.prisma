@@ -698,6 +698,8 @@ model User {
   ownedGrowthActions            GrowthAction[]              @relation("GrowthActionOwner")
   createdGrowthActions          GrowthAction[]              @relation("GrowthActionCreatedBy")
   recordedPublications          Publication[]               @relation("PublicationRecordedBy")
+  authorizedPublications        Publication[]               @relation("PublicationAuthorizedBy")
+  createdMediaAssets            MediaAsset[]                @relation("MediaAssetCreatedBy")
   createdProductRealities       BrandProductReality[]       @relation("ProductRealityCreatedBy")
   approvedProductRealities      BrandProductReality[]       @relation("ProductRealityApprovedBy")
   brandBrainFieldReviews        BrandBrainFieldReview[]     @relation("BrandBrainFieldReviewUpdatedBy")
@@ -798,6 +800,7 @@ model Brand {
   brainFieldReviews          BrandBrainFieldReview[]
   contactProductInterests    ContactProductInterest[]
   complianceObligations      ComplianceObligation[]
+  mediaAssets                MediaAsset[]
   createdAt                  DateTime                    @default(now())
   updatedAt                  DateTime                    @updatedAt
 }
@@ -886,6 +889,12 @@ model SocialAccount {
   /// Future provider mapping only. Does not imply a live connection.
   publisherProvider              PublishingProviderTarget            @default(NONE)
   publisherExternalId            String?
+  /// Buffer organization that owns publisherExternalId (the Buffer channel id).
+  publisherOrganizationId        String?
+  /// Set only when an operator explicitly maps and verifies the provider channel.
+  publisherVerifiedAt            DateTime?
+  /// Non-secret provider channel facts captured at mapping/health time (service, type, name, scheduling types).
+  publisherMetadata              Json?
   cadenceRules                   Json?
   platformRules                  Json?
   autopilotAllowed               Boolean                             @default(false)
@@ -1110,15 +1119,15 @@ model BrandAngle {
 }
 
 model ContentDraft {
-  id              String         @id @default(cuid())
+  id              String              @id @default(cuid())
   brandAngleId    String
   socialAccountId String?
-  status          DraftStatus    @default(DRAFT)
+  status          DraftStatus         @default(DRAFT)
   objective       String
   hook            String
   rationale       String
-  body            String         @db.Text
-  visualBrief     String?        @db.Text
+  body            String              @db.Text
+  visualBrief     String?             @db.Text
   callToAction    String?
   modelProvider   String?
   modelName       String?
@@ -1126,48 +1135,73 @@ model ContentDraft {
   sourceFacts     Json?
   aiConfidence    Float?
   scheduledFor    DateTime?
-  brandAngle      BrandAngle     @relation(fields: [brandAngleId], references: [id], onDelete: Cascade)
-  socialAccount   SocialAccount? @relation(fields: [socialAccountId], references: [id], onDelete: SetNull)
+  brandAngle      BrandAngle          @relation(fields: [brandAngleId], references: [id], onDelete: Cascade)
+  socialAccount   SocialAccount?      @relation(fields: [socialAccountId], references: [id], onDelete: SetNull)
   approvals       Approval[]
   publication     Publication?
   generationRun   GenerationRun?
-  createdAt       DateTime       @default(now())
-  updatedAt       DateTime       @updatedAt
+  media           ContentDraftMedia[]
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
 
   @@index([status, scheduledFor])
 }
 
 model Approval {
-  id         String           @id @default(cuid())
-  draftId    String
-  reviewerId String
-  decision   ApprovalDecision
-  comment    String?
-  draft      ContentDraft     @relation(fields: [draftId], references: [id], onDelete: Cascade)
-  reviewer   User             @relation(fields: [reviewerId], references: [id], onDelete: Restrict)
-  createdAt  DateTime         @default(now())
+  id          String           @id @default(cuid())
+  draftId     String
+  reviewerId  String
+  decision    ApprovalDecision
+  comment     String?
+  /// Hash of the exact text, destination and media approved; publication requires the current content to match.
+  contentHash String?
+  draft       ContentDraft     @relation(fields: [draftId], references: [id], onDelete: Cascade)
+  reviewer    User             @relation(fields: [reviewerId], references: [id], onDelete: Restrict)
+  createdAt   DateTime         @default(now())
 
   @@index([draftId, createdAt])
 }
 
 model Publication {
-  id               String             @id @default(cuid())
-  draftId          String             @unique
-  socialAccountId  String
-  status           PublicationStatus  @default(PLANNED)
-  scheduledFor     DateTime?
-  publishedAt      DateTime?
-  platformPostId   String?
-  platformUrl      String?
-  failureReason    String?
-  method           PublicationMethod?
-  recordedById     String?
-  confirmationNote String?            @db.Text
-  draft            ContentDraft       @relation(fields: [draftId], references: [id], onDelete: Cascade)
-  socialAccount    SocialAccount      @relation(fields: [socialAccountId], references: [id], onDelete: Restrict)
-  recordedBy       User?              @relation("PublicationRecordedBy", fields: [recordedById], references: [id], onDelete: SetNull)
-  createdAt        DateTime           @default(now())
-  updatedAt        DateTime           @updatedAt
+  id                     String                    @id @default(cuid())
+  draftId                String                    @unique
+  socialAccountId        String
+  status                 PublicationStatus         @default(PLANNED)
+  scheduledFor           DateTime?
+  publishedAt            DateTime?
+  platformPostId         String?
+  platformUrl            String?
+  failureReason          String?
+  method                 PublicationMethod?
+  recordedById           String?
+  confirmationNote       String?                   @db.Text
+  provider               PublishingProviderTarget?
+  /// Buffer post id. Unique so one provider post can never back two publications.
+  providerPostId         String?                   @unique
+  providerChannelId      String?
+  providerState          ProviderPostState?
+  providerStatusRaw      String?
+  providerSchedulingType String?
+  /// `${draftId}:${contentHash}`; a second submission of the same approved content is rejected.
+  submissionKey          String?                   @unique
+  contentHash            String?
+  authorizedById         String?
+  authorizedAt           DateTime?
+  authorizedApprovalId   String?
+  submittedAt            DateTime?
+  lastSyncedAt           DateTime?
+  attemptCount           Int                       @default(0)
+  lastProviderError      String?                   @db.Text
+  metrics                Json?
+  metricsUpdatedAt       DateTime?
+  draft                  ContentDraft              @relation(fields: [draftId], references: [id], onDelete: Cascade)
+  socialAccount          SocialAccount             @relation(fields: [socialAccountId], references: [id], onDelete: Restrict)
+  recordedBy             User?                     @relation("PublicationRecordedBy", fields: [recordedById], references: [id], onDelete: SetNull)
+  authorizedBy           User?                     @relation("PublicationAuthorizedBy", fields: [authorizedById], references: [id], onDelete: SetNull)
+  createdAt              DateTime                  @default(now())
+  updatedAt              DateTime                  @updatedAt
+
+  @@index([provider, providerState])
 }
 
 model Campaign {
@@ -2691,4 +2725,93 @@ model ComplianceOccurrence {
 
   @@unique([obligationId, dueDate])
   @@index([status, dueDate])
+}
+
+/// Provider-side lifecycle of a Publication submitted through a publishing provider (Buffer).
+enum ProviderPostState {
+  SUBMITTING
+  /// The request may have reached the provider; resubmission is blocked until reconciliation.
+  SUBMISSION_UNKNOWN
+  DRAFT
+  SCHEDULED
+  SENDING
+  SENT
+  ERROR
+  DELETED
+}
+
+enum MediaAssetKind {
+  IMAGE
+  GIF
+  VIDEO
+}
+
+/// Where an asset came from. Future producers (brand libraries, sports graphics, ExactStat cards, AI imagery, animation, video) reuse this model.
+enum MediaAssetSource {
+  EXISTING_URL
+  BRAND_LIBRARY
+  SPORTS_GRAPHIC
+  EXACTSTAT_CARD
+  AI_GENERATED
+  ANIMATED_GRAPHIC
+  VIDEO_PRODUCTION
+}
+
+enum MediaStorageProvider {
+  /// Public https file the server probed; Buffer uploads it from the URL at submission.
+  EXTERNAL_URL
+}
+
+enum MediaAssetStatus {
+  READY
+  REJECTED
+  ARCHIVED
+}
+
+model MediaAsset {
+  id                   String               @id @default(cuid())
+  /// Null means company-wide (SNG Labs) media.
+  brandId              String?
+  kind                 MediaAssetKind
+  source               MediaAssetSource     @default(EXISTING_URL)
+  storageProvider      MediaStorageProvider @default(EXTERNAL_URL)
+  sourceUrl            String
+  fileName             String
+  mimeType             String
+  byteSize             Int?
+  width                Int?
+  height               Int?
+  durationMs           Int?
+  sha256               String?
+  altText              String?
+  title                String?
+  status               MediaAssetStatus     @default(READY)
+  /// Operator confirmed the brand has the right to publish this file.
+  rightsConfirmedAt    DateTime?
+  provenance           Json?
+  bufferAssetId        String?
+  bufferOrganizationId String?
+  bufferUploadedAt     DateTime?
+  createdById          String?
+  brand                Brand?               @relation(fields: [brandId], references: [id], onDelete: SetNull)
+  createdBy            User?                @relation("MediaAssetCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  drafts               ContentDraftMedia[]
+  createdAt            DateTime             @default(now())
+  updatedAt            DateTime             @updatedAt
+
+  @@index([brandId, status])
+  @@index([sha256])
+}
+
+model ContentDraftMedia {
+  id           String       @id @default(cuid())
+  draftId      String
+  mediaAssetId String
+  position     Int
+  draft        ContentDraft @relation(fields: [draftId], references: [id], onDelete: Cascade)
+  mediaAsset   MediaAsset   @relation(fields: [mediaAssetId], references: [id], onDelete: Restrict)
+  createdAt    DateTime     @default(now())
+
+  @@unique([draftId, mediaAssetId])
+  @@index([draftId, position])
 }

@@ -4,6 +4,7 @@ import { AI_LAB_SYSTEM_RULES, buildGenerationInput } from "./prompt";
 import { generatedExecutionJsonSchema } from "./schema";
 import type { MarketingExecutionProvider } from "./provider";
 import { getGenerationLimits, usageFromProviderPayload, type TokenUsage } from "./usage";
+import { redactSecretText } from "../social-accounts/redaction";
 
 type OpenAiResponse = {
   output_text?: string;
@@ -40,7 +41,7 @@ export function createOpenAiProvider(config: { apiKey: string; model: string }):
       signal: AbortSignal.timeout(limits.requestTimeoutMs),
     });
     const payload = await response.json() as OpenAiResponse;
-    if (!response.ok) throw new Error(payload.error?.message || `Model provider returned ${response.status}`);
+    if (!response.ok) throw new Error(redactSecretText(payload.error?.message || `Model provider returned ${response.status}`));
     const text = responseText(payload);
     if (!text) throw new Error("Model provider returned no structured output");
     try {
