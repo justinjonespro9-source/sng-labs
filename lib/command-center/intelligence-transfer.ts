@@ -516,12 +516,13 @@ export async function planAndApplyIntelligenceTransfer(
   if (options.dryRun) {
     await run(db);
   } else {
+    // Neon round-trips make the default 5s interactive transaction too short for a full import.
     await db.$transaction(async (tx) => {
       await run(tx);
       if (actions.some((action) => action.op === "conflict")) {
         throw new Error("Validation conflicts detected; transaction rolled back");
       }
-    });
+    }, { maxWait: 10_000, timeout: 120_000 });
   }
 
   const plan = summarizePlan(actions, options.dryRun);
