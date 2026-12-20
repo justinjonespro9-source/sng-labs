@@ -18,10 +18,9 @@ export type RegisterMediaInput = {
 export async function registerMediaFromUrl(db: PrismaClient, input: RegisterMediaInput, probe: (url: string) => Promise<ProbedMedia> = probeMediaUrl) {
   if (!input.rightsConfirmed) throw new Error("Confirm the brand has the right to publish this file");
   const probed = await probe(input.url);
-  if (probed.sha256) {
-    const existing = await db.mediaAsset.findFirst({ where: { sha256: probed.sha256, brandId: input.brandId, status: "READY", altText: input.altText } });
-    if (existing) return existing;
-  }
+  if (!probed.sha256) throw new Error("Media file could not be fingerprinted");
+  const existing = await db.mediaAsset.findFirst({ where: { sha256: probed.sha256, brandId: input.brandId, status: "READY", altText: input.altText } });
+  if (existing) return existing;
   return db.$transaction(async (tx) => {
     const asset = await tx.mediaAsset.create({
       data: {

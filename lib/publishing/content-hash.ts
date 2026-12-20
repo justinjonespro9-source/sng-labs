@@ -17,7 +17,10 @@ export function composePostText(draft: { body: string }) {
 export function computeContentHash(content: HashableContent) {
   const media = [...content.media]
     .sort((a, b) => a.position - b.position || a.mediaAssetId.localeCompare(b.mediaAssetId))
-    .map((item) => [item.mediaAssetId, item.sha256 ?? item.sourceUrl, (item.altText ?? "").trim()]);
+    .map((item) => {
+      if (!item.sha256) throw new Error("Media asset is missing its approved fingerprint");
+      return [item.mediaAssetId, item.sha256, (item.altText ?? "").trim()];
+    });
   const canonical = JSON.stringify({ v: 1, text: composePostText(content), account: content.socialAccountId ?? null, media });
   return createHash("sha256").update(canonical).digest("hex");
 }

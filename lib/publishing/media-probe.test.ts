@@ -94,4 +94,11 @@ describe("probeMediaUrl", () => {
     const fetch = vi.fn(async (_url: URL | RequestInfo, init?: RequestInit) => init?.method === "HEAD" ? new Response(null, { status: 200, headers: { "content-length": "6" } }) : new Response("<html>", { status: 200 }));
     await expect(probeMediaUrl("https://cdn.example.com/a.png", { fetch: fetch as unknown as typeof globalThis.fetch, resolve: publicResolver })).rejects.toThrow(/not a recognized/);
   });
+
+  it("refuses a file that cannot be fully fingerprinted", async () => {
+    const fetch = vi.fn(async (_url: URL | RequestInfo, init?: RequestInit) => init?.method === "HEAD"
+      ? new Response(null, { status: 200, headers: { "content-length": String(26 * 1024 * 1024) } })
+      : new Response(png(10, 10), { status: 200 }));
+    await expect(probeMediaUrl("https://cdn.example.com/huge.png", { fetch: fetch as unknown as typeof globalThis.fetch, resolve: publicResolver })).rejects.toThrow(/25 MB/);
+  });
 });

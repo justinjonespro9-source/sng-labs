@@ -55,6 +55,13 @@ describe("content hash", () => {
     const swapped = { ...two, media: [{ ...two.media[0], position: 1 }, { ...two.media[1], position: 0 }] };
     expect(computeContentHash(two)).not.toBe(computeContentHash(swapped));
   });
+
+  it("binds approval to the file fingerprint, not the mutable URL", () => {
+    const original = computeContentHash(base);
+    expect(computeContentHash({ ...base, media: [{ ...base.media[0], sourceUrl: "https://cdn/changed.png" }] })).toBe(original);
+    expect(computeContentHash({ ...base, media: [{ ...base.media[0], sha256: "cc" }] })).not.toBe(original);
+    expect(() => computeContentHash({ ...base, media: [{ ...base.media[0], sha256: null }] })).toThrow(/fingerprint/);
+  });
 });
 
 describe("publishing safeguards", () => {

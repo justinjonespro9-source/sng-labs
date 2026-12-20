@@ -9,6 +9,8 @@ import { channelPostingBlockers, supportedSchedulingTypes, type BufferAdapter, t
 import { BufferApiError } from "./client";
 import { getBufferAvailability, type BufferAvailability } from "./config";
 import { channelMappingErrors, channelSnapshot, pilotForSlot } from "./pilot";
+import { searchUnknownBufferPost } from "./reconcile-search";
+import { fingerprintMediaUrl, type ProbedMedia } from "../media-probe";
 
 /** Provider states during which the Buffer post may exist and local content must not change. */
 export const ACTIVE_PROVIDER_STATES: ProviderPostState[] = ["SUBMITTING", "SUBMISSION_UNKNOWN", "DRAFT", "SCHEDULED", "SENDING", "SENT"];
@@ -142,6 +144,7 @@ export async function evaluatePublishReadiness(db: PrismaClient | Prisma.Transac
     blocks.push(...validateMediaSet(platform, draft.media.map((item) => mediaFactsOf(item.mediaAsset))));
     if (draft.media.some((item) => item.mediaAsset.status !== "READY")) blocks.push("An attached media asset is not READY");
     if (draft.media.some((item) => !item.mediaAsset.rightsConfirmedAt)) blocks.push("Confirm publishing rights for every attached media asset");
+    if (draft.media.some((item) => !item.mediaAsset.sha256)) blocks.push("An attached media asset is missing its approved fingerprint");
     const reality = await db.brandProductReality.findFirst({ where: { brandId: brand.id, status: "CURRENT" }, orderBy: { revision: "desc" } });
     const snapshot = buildProductRealitySnapshot(reality);
     const safeguards = evaluateSafeguards({
@@ -197,7 +200,7 @@ export function providerStateFor(post: Pick<BufferPost, "status">): ProviderPost
  * network failure becomes SUBMISSION_UNKNOWN and blocks retry until reconciliation proves the
  * post does not exist in Buffer.
  */
-export async function authorizeAndSubmit(db: PrismaClient, adapter: BufferAdapter, input: { draftId: string; actorId: string; schedule: ScheduleChoice; availability?: BufferAvailability; now?: Date; sleep?: (ms: number) => Promise<void> }): Promise<SubmitResult> {
+export async function authorizeAndSubmit(db: PrismaClient, adapter: BufferAdapter, input: { draftId: string; actorId: string; schedule: ScheduleChoice; availability?: BufferAvailability; now?: Date; sleep?: (ms: number) => Promise<void>; probe?: (url: string) => Promise<ProbedMedia> }): Promise<SubmitResult> {
   const now = input.now ?? new Date();
   if (input.schedule.mode === "schedule" && input.schedule.dueAt.getTime() < now.getTime() + MIN_SCHEDULE_LEAD_MS) throw new Error("Scheduled time must be at least 5 minutes in the future");
 
@@ -240,12 +243,14 @@ export async function authorizeAndSubmit(db: PrismaClient, adapter: BufferAdapte
     return { publication, draft, platform: readiness.platform!, text: readiness.text, channelId: account.publisherExternalId!, organizationId: account.publisherOrganizationId! };
   });
 
+  let createAttempted = false;
   try {
     const channel = await adapter.getChannel(claim.channelId);
     const channelBlockers = channelPostingBlockers(channel);
     if (channelBlockers.length) throw new BufferApiError(channelBlockers.join("; "), "INVALID_INPUT");
-    const assets = await uploadDraftMedia(db, adapter, { media: claim.draft.media, organizationId: claim.organizationId, platform: claim.platform, sleep: input.sleep });
+    const assets = await uploadDraftMedia(db, adapter, { media: claim.draft.media, organizationId: claim.organizationId, platform: claim.platform, sleep: input.sleep, probe: input.probe ?? fingerprintMediaUrl });
     const schedulingType = pickSchedulingType(channel);
+    createAttempted = true;
     const post = await adapter.createPost({
       channelId: claim.channelId,
       text: claim.text,
@@ -263,7 +268,8 @@ export async function authorizeAndSubmit(db: PrismaClient, adapter: BufferAdapte
     return { outcome: "SUBMITTED", publicationId: claim.publication.id, providerPostId: post.id, providerState };
   } catch (error) {
     const message = error instanceof Error ? error.message : "Buffer submission failed";
-    const unknown = error instanceof BufferApiError ? error.outcomeUnknown : true;
+    // Before createPost, a failure cannot have published. After createPost starts, only a typed Buffer rejection is safe to retry.
+    const unknown = createAttempted && (error instanceof BufferApiError ? error.outcomeUnknown : true);
     await db.$transaction([
       db.publication.update({
         where: { id: claim.publication.id },
@@ -294,12 +300,53 @@ function serviceMetadata(platform: PublishPlatform, draft: DraftForPublishing): 
 
 const ASSET_REUSE_MS = 6 * 24 * 60 * 60_000;
 
-async function uploadDraftMedia(db: PrismaClient, adapter: BufferAdapter, input: { media: DraftForPublishing["media"]; organizationId: string; platform: PublishPlatform; sleep?: (ms: number) => Promise<void> }): Promise<BufferAssetInput[]> {
+async function assertApprovedMediaFingerprint(asset: DraftForPublishing["media"][number]["mediaAsset"], probe: (url: string) => Promise<ProbedMedia>) {
+  if (!asset.sha256) throw new BufferApiError(`${asset.fileName} is missing its approved fingerprint`, "MEDIA_REJECTED");
+  let current: ProbedMedia;
+  try {
+    current = await probe(asset.sourceUrl);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Media URL could not be re-checked";
+    throw new BufferApiError(`${asset.fileName}: ${message}`, "MEDIA_REJECTED");
+  }
+  if (current.sha256 !== asset.sha256) throw new BufferApiError(`${asset.fileName} no longer matches the approved file fingerprint`, "MEDIA_REJECTED");
+  if (current.mimeType !== asset.mimeType) throw new BufferApiError(`${asset.fileName} media type changed since approval`, "MEDIA_REJECTED");
+  if (asset.byteSize != null && current.byteSize != null && current.byteSize !== asset.byteSize) throw new BufferApiError(`${asset.fileName} size changed since approval`, "MEDIA_REJECTED");
+  if (asset.width != null && current.width != null && current.width !== asset.width) throw new BufferApiError(`${asset.fileName} dimensions changed since approval`, "MEDIA_REJECTED");
+  if (asset.height != null && current.height != null && current.height !== asset.height) throw new BufferApiError(`${asset.fileName} dimensions changed since approval`, "MEDIA_REJECTED");
+}
+
+async function assertBufferCopyMatches(asset: DraftForPublishing["media"][number]["mediaAsset"], uploaded: { mimeType?: string; size?: number; source?: string; image?: { width: number; height: number }; video?: { width: number; height: number; durationMs: number } }, probe: (url: string) => Promise<ProbedMedia>) {
+  if (uploaded.size == null) throw new BufferApiError(`Buffer did not report a size for ${asset.fileName}`, "MEDIA_REJECTED");
+  if (asset.byteSize != null && uploaded.size !== asset.byteSize) throw new BufferApiError(`Buffer stored a different size for ${asset.fileName}`, "MEDIA_REJECTED");
+  if (uploaded.mimeType && uploaded.mimeType !== asset.mimeType) throw new BufferApiError(`Buffer stored a different media type for ${asset.fileName}`, "MEDIA_REJECTED");
+  const width = uploaded.video?.width ?? uploaded.image?.width;
+  const height = uploaded.video?.height ?? uploaded.image?.height;
+  if (asset.width != null && width != null && width !== asset.width) throw new BufferApiError(`Buffer stored different dimensions for ${asset.fileName}`, "MEDIA_REJECTED");
+  if (asset.height != null && height != null && height !== asset.height) throw new BufferApiError(`Buffer stored different dimensions for ${asset.fileName}`, "MEDIA_REJECTED");
+  // Buffer fetches the URL itself. Re-check the source after upload, and fingerprint Buffer's stored copy when it returns one.
+  await assertApprovedMediaFingerprint(asset, probe);
+  if (uploaded.source) {
+    let stored: ProbedMedia;
+    try {
+      stored = await probe(uploaded.source);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Buffer copy could not be fingerprinted";
+      throw new BufferApiError(`${asset.fileName}: ${message}`, "MEDIA_REJECTED");
+    }
+    if (stored.sha256 !== asset.sha256) throw new BufferApiError(`Buffer stored a different file than the approved ${asset.fileName}`, "MEDIA_REJECTED");
+  }
+}
+
+async function uploadDraftMedia(db: PrismaClient, adapter: BufferAdapter, input: { media: DraftForPublishing["media"]; organizationId: string; platform: PublishPlatform; sleep?: (ms: number) => Promise<void>; probe: (url: string) => Promise<ProbedMedia> }): Promise<BufferAssetInput[]> {
   const sleep = input.sleep ?? ((ms: number) => new Promise((resolve) => setTimeout(resolve, ms)));
   const result: BufferAssetInput[] = [];
   for (const { mediaAsset: asset } of input.media) {
+    await assertApprovedMediaFingerprint(asset, input.probe);
     let bufferId = asset.bufferAssetId && asset.bufferOrganizationId === input.organizationId && asset.bufferUploadedAt && Date.now() - asset.bufferUploadedAt.getTime() < ASSET_REUSE_MS ? asset.bufferAssetId : null;
     if (!bufferId) {
+      // Re-check immediately before Buffer fetches the URL, then fingerprint the copy Buffer stored.
+      await assertApprovedMediaFingerprint(asset, input.probe);
       const uploaded = await adapter.uploadFromUrl({ url: asset.sourceUrl, fileName: asset.fileName, organizationId: input.organizationId });
       if (uploaded.status === "failed") throw new BufferApiError(`Buffer could not process ${asset.fileName}`, "MEDIA_REJECTED");
       const reported: MediaFacts = {
@@ -314,6 +361,7 @@ async function uploadDraftMedia(db: PrismaClient, adapter: BufferAdapter, input:
       const errors = validateMediaForPlatform(input.platform, reported);
       if (errors.length) throw new BufferApiError(`${asset.fileName}: ${errors.join("; ")}`, "MEDIA_REJECTED");
       if (uploaded.status === "processing") await waitForAsset(adapter, input.organizationId, uploaded.id, sleep);
+      await assertBufferCopyMatches(asset, uploaded, input.probe);
       bufferId = uploaded.id;
       await db.mediaAsset.update({ where: { id: asset.id }, data: { bufferAssetId: uploaded.id, bufferOrganizationId: input.organizationId, bufferUploadedAt: new Date() } });
     }
@@ -356,20 +404,26 @@ export async function reconcilePublication(db: PrismaClient, adapter: BufferAdap
     if (publication.providerState !== "SUBMISSION_UNKNOWN" && publication.providerState !== "SUBMITTING") return "NOOP";
     const organizationId = publication.socialAccount.publisherOrganizationId;
     if (!organizationId || !publication.providerChannelId) throw new Error("Publication is missing its Buffer channel");
-    const { posts } = await adapter.listPosts({ organizationId, channelIds: [publication.providerChannelId], first: 25 });
     const since = (publication.submittedAt ?? publication.updatedAt).getTime() - 5 * 60_000;
     const expected = composePostText(publication.draft);
-    const match = posts.find((post) => post.text.trim() === expected && new Date(post.createdAt).getTime() >= since);
-    if (!match) {
+    const search = await searchUnknownBufferPost(
+      ({ first, after }) => adapter.listPosts({ organizationId, channelIds: [publication.providerChannelId!], first, after }),
+      { channelId: publication.providerChannelId, text: expected, sinceMs: since },
+    );
+    if (search.kind !== "match") {
+      // Absence is safe to retry only after every page was read and the wait elapsed. Anything else stays blocked.
       const age = now.getTime() - (publication.submittedAt ?? publication.updatedAt).getTime();
-      if (age < UNKNOWN_RELEASE_AFTER_MS) return "STILL_UNKNOWN";
+      if (search.kind !== "absent" || age < UNKNOWN_RELEASE_AFTER_MS) {
+        await db.publication.update({ where: { id: publication.id }, data: { lastSyncedAt: now, lastProviderError: search.kind === "absent" ? publication.lastProviderError : `Submission still unresolved (${search.kind})` } });
+        return "STILL_UNKNOWN";
+      }
       await db.$transaction([
-        db.publication.update({ where: { id: publication.id }, data: { providerState: "ERROR", status: "FAILED", failureReason: "Buffer has no matching post after the submission timed out; safe to retry", submissionKey: null, lastSyncedAt: now } }),
-        db.auditEvent.create({ data: { actorId: input.actorId, action: "buffer.publication.release_unknown", entityType: "Publication", entityId: publication.id, metadata: { checkedPosts: posts.length } } }),
+        db.publication.update({ where: { id: publication.id }, data: { providerState: "ERROR", status: "FAILED", failureReason: "Buffer listing completed with no matching post after the submission timed out; safe to retry", submissionKey: null, lastSyncedAt: now } }),
+        db.auditEvent.create({ data: { actorId: input.actorId, action: "buffer.publication.release_unknown", entityType: "Publication", entityId: publication.id, metadata: { checkedPosts: search.scanned, pages: search.pages } } }),
       ]);
       return "RELEASED";
     }
-    providerPostId = match.id;
+    providerPostId = search.post.id;
     adopted = true;
   }
 

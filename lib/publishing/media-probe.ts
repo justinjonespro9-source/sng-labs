@@ -18,8 +18,6 @@ export type ProbedMedia = {
 export class MediaProbeError extends Error {}
 
 const MAX_HASHED_BYTES = 25 * 1024 * 1024;
-const HEAD_BYTES = 1024 * 1024;
-const TAIL_BYTES = 4 * 1024 * 1024;
 const MAX_REDIRECTS = 3;
 
 type FetchLike = typeof fetch;
@@ -217,25 +215,25 @@ export async function probeMediaUrl(raw: string, deps: { fetch?: FetchLike; reso
   });
   const declaredLength = Number(head?.response.headers.get("content-length") ?? NaN);
   const knownLength = Number.isFinite(declaredLength) && declaredLength > 0 ? declaredLength : null;
-  const fullDownload = knownLength !== null && knownLength <= MAX_HASHED_BYTES;
-  const { response, url } = await guardedFetch(fetchImpl, resolve, raw, { method: "GET", headers: fullDownload ? {} : { Range: `bytes=0-${HEAD_BYTES - 1}` } });
+  if (knownLength !== null && knownLength > MAX_HASHED_BYTES) {
+    throw new MediaProbeError("Media file is larger than 25 MB and cannot be fingerprinted");
+  }
+  // Always download the whole file (capped) so the approval fingerprint is the file bytes, not the URL.
+  const { response, url } = await guardedFetch(fetchImpl, resolve, raw, { method: "GET" });
   if (!response.ok) throw new MediaProbeError(`Media URL returned HTTP ${response.status}`);
-  const bytes = await readBody(response, fullDownload ? MAX_HASHED_BYTES : HEAD_BYTES);
+  const bytes = await readBody(response, MAX_HASHED_BYTES + 1);
+  if (bytes.length > MAX_HASHED_BYTES) throw new MediaProbeError("Media file is larger than 25 MB and cannot be fingerprinted");
+  if (knownLength !== null && bytes.length !== knownLength) throw new MediaProbeError("Media download was incomplete and could not be fingerprinted");
   const mime = sniffMime(bytes);
   if (!mime) throw new MediaProbeError("File is not a recognized image or video format");
-  const rangeTotal = Number(response.headers.get("content-range")?.split("/")[1] ?? NaN);
-  const byteSize = knownLength ?? (Number.isFinite(rangeTotal) ? rangeTotal : fullDownload ? bytes.length : null);
+  const byteSize = bytes.length;
   const kind = kindForMime(mime);
   let width: number | null = null;
   let height: number | null = null;
   let durationMs: number | null = null;
   if (kind === "VIDEO") {
     if (mime !== "video/webm") {
-      let moov = findTopLevelMoov(bytes);
-      if (!moov && byteSize && byteSize > bytes.length) {
-        const tail = await guardedFetch(fetchImpl, resolve, url.toString(), { method: "GET", headers: { Range: `bytes=-${TAIL_BYTES}` } });
-        if (tail.response.ok) moov = findTopLevelMoov(await readBody(tail.response, TAIL_BYTES));
-      }
+      const moov = findTopLevelMoov(bytes);
       if (moov) ({ durationMs, width, height } = mp4Facts(moov));
     }
   } else {
@@ -243,6 +241,11 @@ export async function probeMediaUrl(raw: string, deps: { fetch?: FetchLike; reso
     width = dims?.width ?? null;
     height = dims?.height ?? null;
   }
-  const sha256 = fullDownload && bytes.length === knownLength ? createHash("sha256").update(bytes).digest("hex") : null;
+  const sha256 = createHash("sha256").update(bytes).digest("hex");
   return { url: url.toString(), fileName: fileNameFrom(url, mime), kind, mimeType: mime, byteSize, width, height, durationMs, sha256 };
+}
+
+/** Re-downloads a public file and returns its current fingerprint. Used immediately before Buffer upload. */
+export async function fingerprintMediaUrl(raw: string, deps: { fetch?: FetchLike; resolve?: Resolver } = {}) {
+  return probeMediaUrl(raw, deps);
 }

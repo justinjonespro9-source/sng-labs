@@ -14,6 +14,7 @@ import { BufferClient } from "../lib/publishing/buffer/client";
 import { getBufferAvailability } from "../lib/publishing/buffer/config";
 import { authorizeAndSubmit, cancelSubmission, currentContentHash, evaluatePublishReadiness, loadDraftForPublishing, mapPilotChannel, reconcilePublication, setPilotPublishingEnabled, syncPublicationMetrics, unmapPilotChannel } from "../lib/publishing/buffer/store";
 import { attachMediaToDraft, detachMediaFromDraft, registerMediaFromUrl } from "../lib/publishing/media-store";
+import { createHash } from "node:crypto";
 import type { ProbedMedia } from "../lib/publishing/media-probe";
 
 const PRODUCTION_HOST_FRAGMENT = "ep-snowy-star-awqzs6ol";
@@ -27,6 +28,7 @@ class FakeBuffer {
   channels = new Map<string, BufferChannel>();
   posts = new Map<string, BufferPost & { metrics?: Array<{ type: string; name: string; value: number; unit: string }> }>();
   nextCreate: CreateMode = "ok";
+  listMode: "ok" | "truncated" | "fail" = "ok";
   calls: string[] = [];
   private seq = 0;
 
@@ -39,7 +41,8 @@ class FakeBuffer {
   fetch = async (url: string, init: RequestInit): Promise<Response> => {
     if (url.endsWith("/uploads/url")) {
       this.calls.push("upload");
-      return Response.json({ id: `asset_${++this.seq}`, status: "ready", mimeType: "image/png", size: 1000, image: { width: 1200, height: 1200 } });
+      const body = JSON.parse(String(init.body)) as { url: string };
+      return Response.json({ id: `asset_${++this.seq}`, status: "ready", mimeType: "image/png", size: 250_000, source: body.url, image: { width: 1200, height: 1200 } });
     }
     const { query, variables } = JSON.parse(String(init.body)) as { query: string; variables: Record<string, unknown> };
     const op = query.match(/(?:query|mutation)\s+(\w+)/)?.[1] ?? "unknown";
@@ -65,8 +68,15 @@ class FakeBuffer {
         return post ? data({ post }) : Response.json({ data: null, errors: [{ message: "Post not found", extensions: { code: "NOT_FOUND" } }] });
       }
       case "SngPosts": {
+        if (this.listMode === "fail") return Response.json({ errors: [{ message: "listing unavailable", extensions: { code: "UNEXPECTED" } }] });
         const ids = (variables.channelIds as string[]) ?? [];
-        return data({ posts: { edges: [...this.posts.values()].filter((post) => ids.includes(post.channelId)).map((node) => ({ node })), pageInfo: { hasNextPage: false, endCursor: null } } });
+        const all = [...this.posts.values()].filter((post) => ids.includes(post.channelId));
+        const first = Number(variables.first ?? 25);
+        const after = variables.after ? Number(variables.after) : 0;
+        const slice = all.slice(after, after + first);
+        const next = after + slice.length;
+        const hasNextPage = this.listMode === "truncated" ? true : next < all.length;
+        return data({ posts: { edges: slice.map((node) => ({ node })), pageInfo: { hasNextPage, endCursor: this.listMode === "truncated" ? null : hasNextPage ? String(next) : null } } });
       }
       case "SngDeletePost":
         this.posts.delete(String(variables.id));
@@ -86,8 +96,12 @@ class FakeBuffer {
 const enabled = getBufferAvailability({ BUFFER_API_KEY: "validation-key", BUFFER_INTEGRATION_ENABLED: "true", BUFFER_PUBLISHING_ENABLED: "true" });
 const publishingOff = getBufferAvailability({ BUFFER_API_KEY: "validation-key", BUFFER_INTEGRATION_ENABLED: "true" });
 
+function fingerprintFor(url: string) {
+  return createHash("sha256").update(url).digest("hex");
+}
+
 function fakeProbe(overrides: Partial<ProbedMedia> = {}) {
-  return async (url: string): Promise<ProbedMedia> => ({ url, fileName: "card.png", kind: "IMAGE", mimeType: "image/png", byteSize: 250_000, width: 1200, height: 1200, durationMs: null, sha256: null, ...overrides });
+  return async (url: string): Promise<ProbedMedia> => ({ url, fileName: "card.png", kind: "IMAGE", mimeType: "image/png", byteSize: 250_000, width: 1200, height: 1200, durationMs: null, sha256: fingerprintFor(url), ...overrides });
 }
 
 async function main() {
@@ -143,7 +157,7 @@ async function main() {
       ]);
     };
     const schedule = { mode: "schedule" as const, dueAt: new Date(Date.now() + 2 * 60 * 60_000) };
-    const submit = (draftId: string, availability = enabled) => authorizeAndSubmit(prisma, adapter, { draftId, actorId: owner.id, schedule, availability, sleep: async () => undefined });
+    const submit = (draftId: string, availability = enabled, probe = fakeProbe()) => authorizeAndSubmit(prisma, adapter, { draftId, actorId: owner.id, schedule, availability, sleep: async () => undefined, probe });
 
     // 1. Channel mapping
     await rejects("enable requires mapping", () => setPilotPublishingEnabled(prisma, { socialAccountId: account.id, enabled: true, actorId: owner.id }), /Map and verify/);
@@ -196,6 +210,15 @@ async function main() {
     pass("authorized post submitted to Buffer", result.outcome === "SUBMITTED" && pub1.providerState === "SCHEDULED" && pub1.status === "PLANNED" && Boolean(pub1.providerPostId), `${result.outcome}/${pub1.providerState}`);
     pass("authorization recorded", pub1.authorizedById === owner.id && Boolean(pub1.authorizedApprovalId) && Boolean(pub1.contentHash) && pub1.attemptCount === 1);
     pass("media uploaded once and attached", fake.calls.filter((call) => call === "upload").length === 1 && Boolean((await prisma.mediaAsset.findUniqueOrThrow({ where: { id: good.id } })).bufferAssetId));
+    const mutated = await newDraft("Fingerprint check. Demo $ simulation.");
+    const fingerprinted = await registerMediaFromUrl(prisma, { url: "https://cdn.example.com/stable.png", brandId: brand.id, altText: "Stable card", title: null, rightsConfirmed: true, actorId: owner.id }, fakeProbe());
+    created.media.push(fingerprinted.id);
+    await attachMediaToDraft(prisma, { draftId: mutated.id, mediaAssetId: fingerprinted.id, actorId: owner.id });
+    await approve(mutated.id);
+    const uploadsBeforeMutation = fake.calls.filter((call) => call === "upload").length;
+    const createsBeforeMutation = fake.createCount();
+    const changed = await submit(mutated.id, enabled, fakeProbe({ sha256: "0".repeat(64) }));
+    pass("changed media URL bytes are refused before Buffer upload", changed.outcome === "FAILED" && fake.calls.filter((call) => call === "upload").length === uploadsBeforeMutation && fake.createCount() === createsBeforeMutation, changed.outcome);
 
     // 6. Duplicate prevention + edit lock
     await rejects("second authorization of same content blocked", () => submit(d1.id), /Already submitted/);
@@ -252,8 +275,26 @@ async function main() {
     fake.nextCreate = "ok";
     const pub5 = await prisma.publication.findUniqueOrThrow({ where: { draftId: d5.id } });
     pass("recent unknown stays locked", (await reconcilePublication(prisma, adapter, { publicationId: pub5.id, actorId: owner.id })) === "STILL_UNKNOWN");
+    fake.listMode = "truncated";
+    pass("truncated Buffer listing does not release an unknown submission", (await reconcilePublication(prisma, adapter, { publicationId: pub5.id, actorId: owner.id, now: new Date(Date.now() + 20 * 60_000) })) === "STILL_UNKNOWN" && (await prisma.publication.findUniqueOrThrow({ where: { id: pub5.id } })).submissionKey !== null);
+    fake.listMode = "fail";
+    pass("failed Buffer listing does not release an unknown submission", (await reconcilePublication(prisma, adapter, { publicationId: pub5.id, actorId: owner.id, now: new Date(Date.now() + 20 * 60_000) })) === "STILL_UNKNOWN");
+    fake.listMode = "ok";
     const released = await reconcilePublication(prisma, adapter, { publicationId: pub5.id, actorId: owner.id, now: new Date(Date.now() + 20 * 60_000) });
-    pass("unknown with no Buffer post is released for retry", released === "RELEASED" && (await prisma.publication.findUniqueOrThrow({ where: { id: pub5.id } })).submissionKey === null);
+    pass("complete listing with no Buffer post is released for retry", released === "RELEASED" && (await prisma.publication.findUniqueOrThrow({ where: { id: pub5.id } })).submissionKey === null);
+
+    const d6 = await newDraft("Paged timeout check. Demo $ simulation.");
+    await approve(d6.id);
+    for (let i = 0; i < 25; i += 1) {
+      const id = `decoy_${i}`;
+      fake.posts.set(id, { id, channelId: "ch_x", channelService: "twitter", text: `decoy ${i}`, status: "scheduled", dueAt: null, sentAt: null, externalLink: null, schedulingType: "automatic", shareMode: "customScheduled", notificationStatus: null, error: null, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
+    }
+    fake.nextCreate = "timeout-after-create";
+    await submit(d6.id);
+    fake.nextCreate = "ok";
+    const pub6 = await prisma.publication.findUniqueOrThrow({ where: { draftId: d6.id } });
+    const paged = await reconcilePublication(prisma, adapter, { publicationId: pub6.id, actorId: owner.id });
+    pass("reconcile finds a timed-out post beyond the first page", paged === "ADOPTED" && Boolean((await prisma.publication.findUniqueOrThrow({ where: { id: pub6.id } })).providerPostId));
 
     // 10. Cancel
     const pub2 = await prisma.publication.findUniqueOrThrow({ where: { draftId: d2.id } });

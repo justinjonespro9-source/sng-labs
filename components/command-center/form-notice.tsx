@@ -44,8 +44,8 @@ const savedMessages: Record<string, string> = {
   "status-failed": "Buffer reports the post failed. Nothing was published; fix and authorize again.",
   "status-deleted": "The Buffer post no longer exists; the publication was cancelled.",
   "status-adopted": "Found the timed-out submission in Buffer and linked it. No duplicate was created.",
-  "status-still_unknown": "Buffer has not shown this submission yet. Check again shortly; do not resubmit.",
-  "status-released": "Buffer has no record of the timed-out submission. It is safe to authorize again.",
+  "status-still_unknown": "This submission is still unresolved. It stays blocked from retry until Buffer status can be confirmed.",
+  "status-released": "The full Buffer listing has no matching post. It is safe to authorize again.",
   "status-noop": "Nothing to reconcile.",
 };
 
