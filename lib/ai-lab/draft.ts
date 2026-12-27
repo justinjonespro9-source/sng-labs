@@ -1,5 +1,5 @@
 import type { Prisma, SocialPlatform } from "@prisma/client";
-import { generatedExecutionSchema } from "./schema";
+import { parseGeneratedExecution } from "./schema";
 
 const SOCIAL_CHANNELS = new Set<string>(["X", "LINKEDIN", "INSTAGRAM", "TIKTOK", "FACEBOOK"]);
 
@@ -36,7 +36,7 @@ export async function createDraftFromGenerationRun(tx: Prisma.TransactionClient,
   const decision = draftCreationDecision(run);
   if (decision.kind === "EXISTING") return decision.contentId;
 
-  const output = generatedExecutionSchema.parse(run.structuredOutput);
+  const output = parseGeneratedExecution(run.structuredOutput);
   const objective = draftObjective(run.resolvedContext as Record<string, unknown> | null, run.channel);
   const angle = await tx.brandAngle.upsert({
     where: { opportunityId_brandId: { opportunityId: run.opportunityId!, brandId: run.brandId! } },

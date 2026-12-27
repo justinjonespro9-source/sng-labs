@@ -64,27 +64,110 @@ export const generatedExecutionSchema = z.object({
 
 export type GeneratedExecution = z.infer<typeof generatedExecutionSchema>;
 
+const generatedListKeys = ["evidenceUsed", "assumptions", "warnings"] as const;
+
+/** Drop blank list items the model sometimes emits. Empty strings are not evidence, assumptions, or warnings. */
+export function normalizeGeneratedExecution(raw: unknown) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return raw;
+  const value = { ...(raw as Record<string, unknown>) };
+  for (const key of generatedListKeys) {
+    if (!Array.isArray(value[key])) continue;
+    value[key] = value[key].filter((item) => typeof item !== "string" || item.trim().length > 0);
+  }
+  return value;
+}
+
+export function parseGeneratedExecution(raw: unknown): GeneratedExecution {
+  return generatedExecutionSchema.parse(normalizeGeneratedExecution(raw));
+}
+
 export const generatedExecutionJsonSchema = {
   type: "object",
   additionalProperties: false,
   required: ["recommendation", "reason", "whyNow", "editorialAngle", "draftCopy", "visualBrief", "cta", "recommendedChannel", "timing", "evidenceUsed", "assumptions", "warnings"],
   properties: {
     recommendation: { type: "string", enum: ["CREATE", "DO_NOT_POST", "NEEDS_MORE_CONTEXT"] },
-    reason: { type: "string" },
+    reason: { type: "string", minLength: 1 },
     whyNow: { type: "string" },
     editorialAngle: { type: "string" },
     draftCopy: { type: "string" },
     visualBrief: { type: "string" },
     cta: { type: "string" },
     recommendedChannel: { type: "string", enum: [...aiLabChannels] },
-    timing: { type: "string" },
-    evidenceUsed: { type: "array", items: { type: "string" } },
-    assumptions: { type: "array", items: { type: "string" } },
-    warnings: { type: "array", items: { type: "string" } },
+    timing: { type: "string", minLength: 1 },
+    evidenceUsed: { type: "array", items: { type: "string", minLength: 1 } },
+    assumptions: { type: "array", items: { type: "string", minLength: 1 } },
+    warnings: { type: "array", items: { type: "string", minLength: 1 } },
   },
 } as const;
+
+export type AiLabFormValues = Record<string, string>;
 
 export type AiLabActionState = {
   runId?: string;
   error?: string;
+  values?: AiLabFormValues;
+  attempt?: number;
 };
+
+const inputFieldLabels: Record<string, string> = {
+  brandId: "Brand",
+  channel: "Channel",
+  growthProgramId: "Growth Program",
+  campaignId: "Campaign",
+  activationId: "Activation",
+  eventId: "Event",
+  opportunityId: "Opportunity",
+  relationshipId: "Relationship",
+  audienceSegment: "Audience segment",
+  operatorContext: "Additional context",
+  operatorContextTrust: "Additional context trust",
+};
+
+const outputFieldLabels: Record<string, string> = {
+  recommendation: "Generated recommendation",
+  reason: "Generated reason",
+  whyNow: "Generated why-now",
+  editorialAngle: "Generated editorial angle",
+  draftCopy: "Generated draft copy",
+  visualBrief: "Generated visual brief",
+  cta: "Generated CTA",
+  recommendedChannel: "Generated channel",
+  timing: "Generated timing",
+  evidenceUsed: "Generated evidence",
+  assumptions: "Generated assumptions",
+  warnings: "Generated warnings",
+};
+
+function fieldLabel(path: PropertyKey[], labels: Record<string, string>) {
+  const key = String(path[0] ?? "");
+  const label = labels[key] || "Generation";
+  return path.length > 1 && typeof path[1] === "number" ? `${label} item ${path[1] + 1}` : label;
+}
+
+export function formatAiLabValidationError(error: z.ZodError, kind: "input" | "output") {
+  const issue = error.issues[0];
+  if (!issue) return kind === "input" ? "The generation form is incomplete." : "The model returned an incomplete execution.";
+  const labels = kind === "input" ? inputFieldLabels : outputFieldLabels;
+  const label = fieldLabel(issue.path, labels);
+  if (issue.code === "too_small") {
+    return kind === "input"
+      ? `${label} is required.`
+      : `${label} was empty. The model must return a complete structured execution.`;
+  }
+  if (issue.code === "too_big") return `${label} is too long.`;
+  if (issue.code === "invalid_value" || issue.code === "invalid_type") {
+    return kind === "input" ? `${label} is invalid.` : `${label} was invalid.`;
+  }
+  if (issue.code === "custom" && issue.message) return issue.message;
+  return kind === "input" ? `${label} is invalid.` : `${label} was invalid.`;
+}
+
+export function submittedAiLabValues(formData: FormData): AiLabFormValues {
+  const values: AiLabFormValues = {};
+  for (const [key, value] of formData.entries()) {
+    if (key.startsWith("$") || typeof value !== "string") continue;
+    values[key] = value;
+  }
+  return values;
+}

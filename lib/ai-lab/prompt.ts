@@ -43,6 +43,6 @@ export function buildGenerationInput(context: ResolvedGenerationContext) {
     "TRUST AND OPERATOR CONTEXT:",
     JSON.stringify({ trust: context.trust, operatorContext: context.operatorContext }, null, 2),
     "OUTPUT CONTRACT:",
-    "Return exactly the structured fields requested by the JSON schema. Empty strings are acceptable for draft-oriented fields when recommendation is DO_NOT_POST or NEEDS_MORE_CONTEXT. recommendedChannel must be one of the supported channel values.",
+    "Return exactly the structured fields requested by the JSON schema. reason and timing must be non-empty for every recommendation. Empty strings are acceptable only for whyNow, editorialAngle, draftCopy, visualBrief and cta when recommendation is DO_NOT_POST or NEEDS_MORE_CONTEXT. Omit blank evidenceUsed, assumptions and warnings items. recommendedChannel must be one of the supported channel values.",
   ].join("\n\n");
 }

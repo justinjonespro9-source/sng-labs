@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { contextCompatibility } from "./compatibility";
 import { draftObjective } from "./draft";
-import { generatedExecutionSchema } from "./schema";
+import { generatedExecutionSchema, parseGeneratedExecution } from "./schema";
 import { applyStrategyGate, buildStrategySnapshot, type StrategyInputs } from "./strategy";
 
 const now = new Date("2026-10-01T15:00:00Z");
@@ -45,7 +45,7 @@ describe("AI Lab strategy snapshot", () => {
     expect(gated.recommendation).toBe("NEEDS_MORE_CONTEXT");
     expect(gated.draftCopy).toBe("");
     expect(gated.reason).toContain("No approved offer");
-    expect(generatedExecutionSchema.parse(gated).recommendation).toBe("NEEDS_MORE_CONTEXT");
+    expect(parseGeneratedExecution(gated).recommendation).toBe("NEEDS_MORE_CONTEXT");
     expect(applyStrategyGate(createOutput, { blockingGaps: ["No approved offer"] }, "INTERNAL_STRATEGY").recommendation).toBe("CREATE");
     expect(applyStrategyGate(createOutput, { blockingGaps: [] }, "X")).toBe(createOutput);
   });
