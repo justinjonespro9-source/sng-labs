@@ -3,7 +3,7 @@ import { AiLabForm } from "@/components/command-center/ai-lab-form";
 import { PageHeader } from "@/components/command-center/page-header";
 import { createDraftFromExecutionAction } from "@/lib/ai-lab/actions";
 import { getAiProviderAvailability } from "@/lib/ai-lab/provider";
-import { generatedExecutionSchema } from "@/lib/ai-lab/schema";
+import { parseGeneratedExecution, type GeneratedExecution } from "@/lib/ai-lab/schema";
 import type { StrategySnapshot } from "@/lib/ai-lab/strategy";
 import { resolveAiLabSetupDefaults } from "@/lib/ai-lab/setup-defaults";
 import { requireCommandCenterUser } from "@/lib/auth/session";
@@ -36,8 +36,10 @@ export default async function AiLabPage({ searchParams }: { searchParams: Promis
   const deferredConfigured = allBrands.filter((brand) => hasConfiguredBrandBrain(brand) && brand.socialDeskPriority === "DEFERRED").length;
   const provider = getAiProviderAvailability();
   const setupDefaults = resolveAiLabSetupDefaults({ brandId: defaultBrandId, opportunityId: defaultOpportunityId, eventId: defaultEventId, growthProgramId: defaultGrowthProgramId, campaignId: defaultCampaignId, activationId: defaultActivationId, opportunities });
-  const parsedOutput = selectedRun?.structuredOutput ? generatedExecutionSchema.safeParse(selectedRun.structuredOutput) : null;
-  const output = parsedOutput?.success ? parsedOutput.data : null;
+  let output: GeneratedExecution | null = null;
+  if (selectedRun?.status === "SUCCEEDED" && selectedRun.structuredOutput) {
+    try { output = parseGeneratedExecution(selectedRun.structuredOutput); } catch { output = null; }
+  }
   const context = selectedRun?.resolvedContext as Record<string, unknown> | undefined;
   const trust = context?.trust as Record<string, unknown> | undefined;
   const strategy = context?.strategy as Partial<StrategySnapshot> | undefined;

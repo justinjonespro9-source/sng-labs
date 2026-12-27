@@ -9,10 +9,10 @@ import { resolveGenerationContext, type ResolvedGenerationContext } from "@/lib/
 import { createDraftFromGenerationRun } from "@/lib/ai-lab/draft";
 import { createOpenAiProvider } from "@/lib/ai-lab/openai-provider";
 import { getAiProviderAvailability, generateMarketingExecution } from "@/lib/ai-lab/provider";
-import { AI_LAB_GENERATION_VERSION, generationInputSchema, type AiLabActionState, type GeneratedExecution, type GenerationInput } from "@/lib/ai-lab/schema";
+import { AI_LAB_GENERATION_VERSION, formatAiLabValidationError, generationInputSchema, submittedAiLabValues, type AiLabActionState, type GeneratedExecution, type GenerationInput } from "@/lib/ai-lab/schema";
 import { applyStrategyGate } from "@/lib/ai-lab/strategy";
 import { assertWithinHourlyLimit } from "@/lib/ai-lab/rate-limit";
-import { mockUsage } from "@/lib/ai-lab/usage";
+import { mockUsage, type TokenUsage } from "@/lib/ai-lab/usage";
 import { isPublishPlatform } from "@/lib/publishing/platform-rules";
 import { evaluateSafeguards } from "@/lib/publishing/safeguards";
 import { prisma } from "@/lib/prisma";
@@ -27,13 +27,17 @@ function optional(value: FormDataEntryValue | null) {
   return String(value ?? "").trim();
 }
 
-function publicError(error: unknown) {
-  if (error instanceof ZodError) return error.issues[0]?.message || "Invalid generation input";
+function publicError(error: unknown, kind: "input" | "output" = "output") {
+  if (error instanceof ZodError) return formatAiLabValidationError(error, kind);
   if (error instanceof Error) return error.message;
   return "Generation failed";
 }
 
-export async function generateExecutionAction(_previous: AiLabActionState, formData: FormData): Promise<AiLabActionState> {
+function failedState(previous: AiLabActionState, formData: FormData, error: string, runId?: string): AiLabActionState {
+  return { runId, error, values: submittedAiLabValues(formData), attempt: (previous.attempt ?? 0) + 1 };
+}
+
+export async function generateExecutionAction(previous: AiLabActionState, formData: FormData): Promise<AiLabActionState> {
   const user = await requireEditor();
   let input: GenerationInput;
   try {
@@ -51,10 +55,10 @@ export async function generateExecutionAction(_previous: AiLabActionState, formD
       operatorContextTrust: optional(formData.get("operatorContextTrust")) || undefined,
     });
   } catch (error) {
-    return { error: publicError(error) };
+    return failedState(previous, formData, publicError(error, "input"));
   }
   const result = await runGeneration(user.id, input);
-  if (result.error) return result;
+  if (result.error) return failedState(previous, formData, result.error, result.runId);
   redirect(`/command-center/ai-lab?run=${result.runId}`);
 }
 
@@ -94,6 +98,10 @@ function withPublishingSafeguards(output: GeneratedExecution, context: ResolvedG
 
 async function runGeneration(userId: string, input: GenerationInput, regeneratedFromRunId?: string): Promise<AiLabActionState> {
   let runId: string | undefined;
+  let capturedUsage: TokenUsage | undefined;
+  let capturedProvider: string | undefined;
+  let capturedModel: string | undefined;
+  let capturedRaw: unknown;
   try {
     const availability = getAiProviderAvailability();
     if (!availability.configured || !availability.model) {
@@ -122,6 +130,10 @@ async function runGeneration(userId: string, input: GenerationInput, regenerated
     // Live path captures provider usage when present. Estimates are labeled and never claimed as billed charges.
     const openAi = createOpenAiProvider({ apiKey: process.env.OPENAI_API_KEY!, model: availability.model });
     const { output: raw, usage } = await openAi.generateWithUsage(context);
+    capturedRaw = raw;
+    capturedUsage = usage;
+    capturedProvider = openAi.provider;
+    capturedModel = openAi.model;
     const generated = await generateMarketingExecution(context, {
       provider: openAi.provider,
       model: openAi.model,
@@ -143,7 +155,18 @@ async function runGeneration(userId: string, input: GenerationInput, regenerated
     } });
     await prisma.auditEvent.create({ data: { actorId: userId, action: "ai_lab.generate", entityType: "GenerationRun", entityId: run.id, metadata: { regeneratedFromRunId: regeneratedFromRunId ?? null, recommendation: output.recommendation, modelRecommendation: generated.output.recommendation, generationVersion: AI_LAB_GENERATION_VERSION, briefId: context.strategy.growthBrief?.id ?? null, briefRevision: context.strategy.growthBrief?.revision ?? null, blockingGaps: context.strategy.blockingGaps, usageSource: usage.usageSource, estimatedCostUsd: usage.estimatedCostUsd, note: "estimatedCostUsd is configuration-based estimate, not a provider invoice" } } });
   } catch (error) {
-    if (runId) await prisma.generationRun.update({ where: { id: runId }, data: { status: "FAILED", errorMessage: publicError(error).slice(0, 10000) } });
+    if (runId) await prisma.generationRun.update({ where: { id: runId }, data: {
+      status: "FAILED",
+      errorMessage: publicError(error).slice(0, 10000),
+      provider: capturedProvider,
+      model: capturedModel,
+      structuredOutput: capturedRaw === undefined ? undefined : capturedRaw as Prisma.InputJsonValue,
+      inputTokens: capturedUsage?.inputTokens,
+      outputTokens: capturedUsage?.outputTokens,
+      totalTokens: capturedUsage?.totalTokens,
+      estimatedCostUsd: capturedUsage?.estimatedCostUsd === null || capturedUsage?.estimatedCostUsd === undefined ? undefined : capturedUsage.estimatedCostUsd,
+      usageSource: capturedUsage?.usageSource,
+    } });
     return { runId, error: publicError(error) };
   }
   return { runId };

@@ -1,7 +1,7 @@
 import "server-only";
 
 import type { ResolvedGenerationContext } from "./context";
-import { generatedExecutionSchema, type GeneratedExecution } from "./schema";
+import { parseGeneratedExecution, type GeneratedExecution } from "./schema";
 import { createOpenAiProvider } from "./openai-provider";
 import { getGenerationLimits, isGenerationExplicitlyEnabled } from "./usage";
 
@@ -51,5 +51,5 @@ export async function generateMarketingExecution(
   provider: MarketingExecutionProvider = getConfiguredProvider(),
 ): Promise<{ output: GeneratedExecution; provider: string; model: string }> {
   const raw = await provider.generate(context);
-  return { output: generatedExecutionSchema.parse(raw), provider: provider.provider, model: provider.model };
+  return { output: parseGeneratedExecution(raw), provider: provider.provider, model: provider.model };
 }

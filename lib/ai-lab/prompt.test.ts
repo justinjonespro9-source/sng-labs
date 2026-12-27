@@ -27,4 +27,10 @@ describe("AI Lab canonical event context", () => {
     const prompt = buildGenerationInput({ brand: {}, brandBrain: {}, growthProgram: null, campaign: null, activation: null, event: null, opportunity: null, audience: null, relationship: null, channel: "X", trust: {}, operatorContext: null } as never);
     expect(prompt).toContain('"event": null');
   });
+
+  it("requires non-empty reason and timing in the output contract", () => {
+    const prompt = buildGenerationInput({ brand: {}, brandBrain: {}, growthProgram: null, campaign: null, activation: null, event: null, opportunity: null, audience: null, relationship: null, channel: "X", trust: {}, operatorContext: null } as never);
+    expect(prompt).toContain("reason and timing must be non-empty for every recommendation");
+    expect(prompt).toContain("Omit blank evidenceUsed, assumptions and warnings items");
+  });
 });
